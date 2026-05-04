@@ -14,7 +14,7 @@ import os
 import sys
 import importlib
 import numpy as np
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from sc2 import maps
@@ -46,6 +46,38 @@ MARAUDER_RANGE = 6.0
 MAP_CENTER = Point2((32, 32))
 TIME_LIMIT = 60.0
 
+# Synthetic high-ground for testing vision-asymmetry cost. When
+# VISION_TEST=1, build a 1-cell-per-game-unit grid over [0,64]x[0,64]
+# with a "high ground" rectangle behind the enemy spawn that the enemy
+# can see but we cannot. Default off so existing variants (cost_bio_v6a)
+# are unaffected.
+VISION_TEST = os.environ.get("VISION_TEST", "0") == "1"
+VISION_GRID_W = 64
+VISION_GRID_H = 64
+VISION_CELL_SIZE = 1.0
+VISION_ORIGIN = np.array([0.0, 0.0])
+
+
+def _build_synthetic_vision_grids():
+    """Returns (us_vision, enemy_vision) HxW bool arrays.
+
+    Test pattern: enemy controls a high-ground band along x in
+    [c.x+4, c.x+12] (i.e., on/behind their spawn). In that band the
+    enemy sees us; we don't see them unless we have a unit inside it.
+    Outside that band, both sides see normally (full visibility).
+    """
+    H, W = VISION_GRID_H, VISION_GRID_W
+    us = np.ones((H, W), dtype=bool)
+    enemy = np.ones((H, W), dtype=bool)
+    cx = int(MAP_CENTER.x)
+    band_x_lo = cx + 4
+    band_x_hi = cx + 12
+    # Asymmetric strip: us_vision=False (we don't see in there),
+    # enemy_vision=True (they do). Walking into this is the failure
+    # mode the user observed in the macro replay.
+    us[:, band_x_lo:band_x_hi] = False
+    return us, enemy
+
 
 # ─── State ───────────────────────────────────────────────────
 @dataclass
@@ -71,6 +103,16 @@ class BioState:
     n_stalkers: int
     step: int
     time: float
+    # Optional vision grids (H, W) bool. When both present the cost
+    # function may penalize bio in cells where enemy_vision==1 &
+    # us_vision==0 ("they see us, we don't see them"). Default None →
+    # vision-asymmetry cost component is zero.
+    us_vision: Optional[np.ndarray] = None
+    enemy_vision: Optional[np.ndarray] = None
+    # World-coord of grid cell (0,0) and game-units per cell. Together
+    # they let cost compute cell index = floor((pos - origin) / cell_size).
+    vision_origin: Optional[np.ndarray] = None
+    vision_cell_size: float = 1.0
 
 
 # ─── SC2 Bot ─────────────────────────────────────────────────
@@ -89,6 +131,11 @@ class BotBio(BotAI):
         self.game_over = False
         self.visualize = visualize
         self.vis = None
+        if VISION_TEST:
+            self._us_vision, self._enemy_vision = _build_synthetic_vision_grids()
+        else:
+            self._us_vision = None
+            self._enemy_vision = None
 
     async def on_step(self, iteration: int):
         if self.game_over:
@@ -192,6 +239,10 @@ class BotBio(BotAI):
             n_marines=N_MARINES, n_marauders=N_MARAUDERS, n_medivacs=N_MEDIVACS,
             n_zealots=N_ZEALOTS, n_stalkers=N_STALKERS,
             step=self.step_count, time=self.time,
+            us_vision=self._us_vision,
+            enemy_vision=self._enemy_vision,
+            vision_origin=VISION_ORIGIN if VISION_TEST else None,
+            vision_cell_size=VISION_CELL_SIZE,
         )
         self.step_count += 1
 

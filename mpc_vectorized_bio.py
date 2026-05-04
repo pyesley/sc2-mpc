@@ -596,6 +596,25 @@ MPC_DT = 0.4
 MPC_CVAR_ALPHA = 0.3
 
 
+def _build_vision_ctx(state):
+    """Pull vision grids off state into the dict shape compute_cost_batch
+    expects, or None if state has no vision fields. The bad-cell grid
+    (enemy_vision & ~us_vision) is precomputed once per MPC step here
+    rather than per timestep in the cost loop."""
+    us = getattr(state, 'us_vision', None)
+    enemy = getattr(state, 'enemy_vision', None)
+    if us is None or enemy is None:
+        return None
+    origin = getattr(state, 'vision_origin', None)
+    if origin is None:
+        return None
+    return {
+        'bad': enemy & ~us,
+        'origin': np.asarray(origin, dtype=np.float64),
+        'cell_size': float(getattr(state, 'vision_cell_size', 1.0)),
+    }
+
+
 def mpc_select_action_vectorized(state, n_candidates=None, n_scenarios=None,
                                   horizon=None, dt=None, cvar_alpha=None):
     if n_candidates is None: n_candidates = MPC_N_CANDIDATES
@@ -620,7 +639,9 @@ def mpc_select_action_vectorized(state, n_candidates=None, n_scenarios=None,
 
     traj = simulate_batch(state, actions, dt=dt, stochastic=True)
 
-    total, comps = compute_cost_batch(traj, n_m, n_mm, n_mv, n_z, n_s)
+    vision_ctx = _build_vision_ctx(state)
+    total, comps = compute_cost_batch(traj, n_m, n_mm, n_mv, n_z, n_s,
+                                       vision_ctx=vision_ctx)
 
     total_2d = total.reshape(C, S)
     sorted_costs = np.sort(total_2d, axis=1)[:, ::-1]

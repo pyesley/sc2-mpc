@@ -59,6 +59,15 @@ W_COHESION = 0.0         # per (max-pairwise-bio-distance - COHESION_THRESHOLD).
                           # failure mode where enemy peels off a unit).
 COHESION_THRESHOLD = 6.0 # bio max pairwise dist allowed before cohesion penalty
 
+# Vision asymmetry: penalty per alive bio unit standing in a cell where
+# enemy_vision==1 & us_vision==0 (they see us but we don't see them).
+# Encodes the user's macro-replay observation: marines walked past
+# enemies hidden on high ground because the simulator/cost was blind to
+# the vision differential. State must carry us_vision/enemy_vision
+# grids + vision_origin + vision_cell_size; otherwise this component
+# is zero. Default W=0 keeps existing variants (v6a) unchanged.
+W_VISION_ASYMMETRY = 0.0
+
 # Optional structural hooks — variants can plug in extra cost components
 # without rewriting the whole composer. Each callable returns dict[str,
 # float] (single-state) or dict[str, ndarray(N,)] (batched), summed
@@ -68,6 +77,29 @@ EXTRA_COST_FN_BATCH = None   # f(traj_t, ctx) -> dict[str, ndarray(N,)]
                               # called inside the per-timestep loop with
                               # the per-timestep dict and a context dict
                               # of useful precomputed arrays
+
+
+def _vision_asymmetry_grid(state):
+    """Returns the (H, W) bool array of dangerous cells, or None if
+    the state has no vision grids attached."""
+    us = getattr(state, 'us_vision', None)
+    enemy = getattr(state, 'enemy_vision', None)
+    if us is None or enemy is None:
+        return None
+    return enemy & ~us
+
+
+def _world_to_cell(positions, origin, cell_size, grid_shape):
+    """Vectorized world-coord → grid-cell index. positions: (..., 2),
+    origin: (2,), grid_shape: (H, W). Out-of-bounds → -1 (caller masks)."""
+    H, W = grid_shape
+    rel = (positions - origin) / cell_size
+    cx = np.floor(rel[..., 0]).astype(np.int64)
+    cy = np.floor(rel[..., 1]).astype(np.int64)
+    in_bounds = (cx >= 0) & (cx < W) & (cy >= 0) & (cy < H)
+    cx = np.where(in_bounds, cx, 0)
+    cy = np.where(in_bounds, cy, 0)
+    return cy, cx, in_bounds
 
 
 # ─────────────────────────────────────────────────────────────
@@ -280,6 +312,31 @@ def compute_cost(state) -> Tuple[float, Dict[str, float]]:
                 coh = W_COHESION * (max_pair - COHESION_THRESHOLD)
     components['cohesion'] = coh
 
+    # ── 11. Vision asymmetry. Penalty per alive bio in a cell the
+    #        enemy sees but we don't. ──
+    bad = _vision_asymmetry_grid(state)
+    va = 0.0
+    if W_VISION_ASYMMETRY > 0.0 and bad is not None:
+        origin = state.vision_origin
+        cell = state.vision_cell_size
+        # Stack alive bio positions into a single (n, 2) array
+        bio_pts = []
+        for i in range(state.n_marines):
+            if m_alive[i]:
+                bio_pts.append(m_pos[i])
+        for i in range(state.n_marauders):
+            if mm_alive[i]:
+                bio_pts.append(mm_pos[i])
+        for i in range(state.n_medivacs):
+            if mv_alive[i]:
+                bio_pts.append(mv_pos[i])
+        if bio_pts:
+            arr = np.asarray(bio_pts)
+            cy, cx, ok = _world_to_cell(arr, origin, cell, bad.shape)
+            in_bad = bad[cy, cx] & ok
+            va = W_VISION_ASYMMETRY * float(in_bad.sum())
+    components['vision_asymmetry'] = va
+
     # Optional structural extension (variants set EXTRA_COST_FN)
     if EXTRA_COST_FN is not None:
         for k, v in EXTRA_COST_FN(state).items():
@@ -292,7 +349,8 @@ def compute_cost(state) -> Tuple[float, Dict[str, float]]:
 # Batched form (used by mpc_vectorized_bio.py)
 # ─────────────────────────────────────────────────────────────
 def compute_cost_batch(traj, n_marines: int, n_marauders: int,
-                       n_medivacs: int, n_zealots: int, n_stalkers: int):
+                       n_medivacs: int, n_zealots: int, n_stalkers: int,
+                       vision_ctx=None):
     """Vectorized cost over (N, H) trajectories.
 
     traj keys (shapes):
@@ -310,6 +368,11 @@ def compute_cost_batch(traj, n_marines: int, n_marauders: int,
       s_alive  (N, H, n_s)  bool
       m_ready  (N, H, n_m)  bool
       mm_ready (N, H, n_mm) bool
+
+    vision_ctx: optional dict with keys 'bad' (HxW bool grid where
+    enemy_vision==1 & us_vision==0), 'origin' ((2,) world coord of
+    cell [0,0]), 'cell_size' (float game units / cell). When None or
+    W_VISION_ASYMMETRY==0, the vision_asymmetry component is skipped.
     """
     N, H = traj['m_hp'].shape[:2]
 
@@ -486,6 +549,22 @@ def compute_cost_batch(traj, n_marines: int, n_marauders: int,
         comps['dps_uptime'] += np.where(active,
                                          m_dps.sum(axis=-1) + mm_dps.sum(axis=-1),
                                          0.0)
+
+        # Vision asymmetry (per alive bio in a "they-see-we-don't" cell).
+        # Single shared grid, evaluated per timestep across the batch.
+        if (W_VISION_ASYMMETRY > 0.0 and vision_ctx is not None
+                and vision_ctx.get('bad') is not None):
+            bad = vision_ctx['bad']                 # (H, W) bool
+            origin = vision_ctx['origin']
+            cell = vision_ctx['cell_size']
+            # Stack alive bio + medivac positions: (N, n_m+n_mm+n_mv, 2)
+            all_pos = np.concatenate([m_pos, mm_pos, mv_pos], axis=1)
+            all_alive = np.concatenate([m_alive, mm_alive, mv_alive], axis=-1)
+            cy, cx, ok = _world_to_cell(all_pos, origin, cell, bad.shape)
+            in_bad = bad[cy, cx] & ok & all_alive   # (N, n_total)
+            va = W_VISION_ASYMMETRY * in_bad.sum(axis=-1).astype(np.float64)
+            comps.setdefault('vision_asymmetry', np.zeros(N))
+            comps['vision_asymmetry'] += np.where(active, va, 0.0)
 
         # Cohesion (anti-split). Max pairwise dist between alive bio.
         if W_COHESION > 0.0:

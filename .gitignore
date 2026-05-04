@@ -6,3 +6,18 @@ __pycache__/
 dist/
 build/
 .env
+
+# Replay binaries — too large for git (the 5000-replay download is 1.1 GB).
+# Re-fetch via replays_pro/download_replays.py.
+replays_pro/*.SC2Replay
+replays_pro/download.log
+replays_pro/index.json
+mining/replays/*.SC2Replay
+
+# Generated artifacts from the soft-prior pipeline + macro logs.
+prior/*.parquet
+prior/*.pkl
+mining/logs/*.jsonl
+mining/logs/*.out
+mining/logs/*.log
+mining/extracted/scenario_extracted_*.py
