@@ -1,0 +1,13 @@
+{
+  "id": "20260508_p005_macro_prior_25k",
+  "target": "macro_prior",
+  "description_nl": "Enable build-order behavioral-cloning prior at the 5k-A/B sweet spot (W_PRIOR_TRAIN=0.5, W_PRIOR_BUILD=0.3) using the freshly aggregated 25k table (prior/prior_table_25k.pkl: 114,595 cells at min_samples=5 vs 24,233 at 5k → 4.73× total / 5.60× Terran-perspective). The 5k A/B at this same W setting hit 32% (+2pp over 23% baseline, p≈0.20, non-significant). With 5× more cells, fewer queries fall back to the 6-level relaxation chain, so the prior signal should be sharper. Hypothesis: enough extra coverage to clear the +8.5pp variance floor at α=0.10 against the much-stronger 61.7% baseline.",
+  "rationale_nl": "Companion test to p004 (scout-action prior, REJECTED -11.7pp). Two priors built from the same pro corpus, two distinct injection points (build-order vs scout selection). p004 confirmed pro priors don't transfer to Medium AI when the prior multiplicatively boosts every action. p005 tests whether the build-order prior — which only affects unit_weight scoring + struct priority via additive boost in the LP — has a different shape. The 5k version was already non-significant at +2pp; if 25k stays in that range, both priors are dead and we pivot to Layer 4. If 25k lands +8.5pp, the prior path is alive at scale.",
+  "env_overrides": {
+    "MACRO_PRIOR_PATH": "prior/prior_table_25k.pkl",
+    "W_PRIOR_TRAIN": "0.5",
+    "W_PRIOR_BUILD": "0.3"
+  },
+  "parent_baseline_id": "20260507_2200_tech_rush_smooth_ramp",
+  "author": "claude_in_session"
+}

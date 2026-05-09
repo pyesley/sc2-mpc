@@ -1,0 +1,11 @@
+{
+  "id": "20260507_2230_opt_threshold_010",
+  "target": "scout_optimizer",
+  "description_nl": "Raise the optimizer's activation threshold from 0.05 to 0.10. Forces the J/cost score to be more meaningfully positive before the optimizer dispatches a scout — filters out marginal scouts where the cost-vs-info-gain trade is borderline. Hypothesis: with the smooth-ramp baseline producing more diffuse belief at t=240, ΔH is larger across more actions, so a slightly stricter threshold focuses scouting on actions that genuinely move the belief.",
+  "rationale_nl": "First test of an optimizer-cost knob (vs the classifier-domain change in p001). Diversifies the proposal space; if it lands, we have evidence that gains are available across subsystems, not just in L3. If it doesn't land, we learn the threshold is well-tuned at 0.05 for the smooth-ramp baseline. Threshold=0.10 is a moderate step; more aggressive options (0.15, 0.20) can follow if 0.10 lands.",
+  "env_overrides": {
+    "W_OPT_THRESHOLD": "0.10"
+  },
+  "parent_baseline_id": "20260507_2200_tech_rush_smooth_ramp",
+  "author": "claude_in_session"
+}

@@ -50,6 +50,10 @@ UNIT_COSTS = {
     UnitTypeId.MEDIVAC:  (100, 100, 2, 30),
     UnitTypeId.VIKINGFIGHTER: (150, 75, 2, 30),
     UnitTypeId.BANSHEE:  (150, 100, 3, 43),
+    # Anti-mech / siege options. Tank requires Factory + TechLab;
+    # Liberator requires Starport (any).
+    UnitTypeId.SIEGETANK: (150, 125, 3, 32),
+    UnitTypeId.LIBERATOR: (150, 150, 3, 43),
 }
 
 # (mineral, gas) — supply contribution noted separately
@@ -62,6 +66,9 @@ STRUCT_COSTS = {
     UnitTypeId.COMMANDCENTER: (400, 0),
     UnitTypeId.BARRACKSTECHLAB:  (50, 25),
     UnitTypeId.BARRACKSREACTOR:  (50, 50),
+    UnitTypeId.FACTORYTECHLAB:   (50, 25),
+    UnitTypeId.FACTORYREACTOR:   (50, 50),
+    UnitTypeId.STARPORTTECHLAB:  (50, 25),
 }
 
 SUPPLY_DEPOT_PROVIDES = 8
@@ -84,6 +91,8 @@ class EconomyState:
     n_rax_techlab: int = 0
     n_rax_reactor: int = 0
     n_factory: int = 0
+    n_factory_techlab: int = 0
+    n_factory_reactor: int = 0
     n_starport: int = 0
     n_starport_techlab: int = 0
     n_starport_reactor: int = 0
@@ -95,6 +104,8 @@ class EconomyState:
     n_medivac: int = 0
     n_viking: int = 0
     n_banshee: int = 0
+    n_siegetank: int = 0
+    n_liberator: int = 0
 
     pending: Dict[UnitTypeId, int] = field(default_factory=dict)
 
@@ -122,7 +133,8 @@ def solve_economy(state: EconomyState,
     n = {}
     for u in (UnitTypeId.SCV, UnitTypeId.MARINE, UnitTypeId.MARAUDER,
               UnitTypeId.MEDIVAC, UnitTypeId.VIKINGFIGHTER,
-              UnitTypeId.BANSHEE):
+              UnitTypeId.BANSHEE, UnitTypeId.SIEGETANK,
+              UnitTypeId.LIBERATOR):
         n[u] = cp.Variable(integer=True, nonneg=True, name=f"n_{u.name}")
 
     d_struct = {}
@@ -132,7 +144,9 @@ def solve_economy(state: EconomyState,
         d_struct[s] = cp.Variable(boolean=True, name=f"d_{s.name}")
 
     d_addon = {}
-    for a in (UnitTypeId.BARRACKSTECHLAB, UnitTypeId.BARRACKSREACTOR):
+    for a in (UnitTypeId.BARRACKSTECHLAB, UnitTypeId.BARRACKSREACTOR,
+              UnitTypeId.FACTORYTECHLAB, UnitTypeId.FACTORYREACTOR,
+              UnitTypeId.STARPORTTECHLAB):
         d_addon[a] = cp.Variable(boolean=True, name=f"d_{a.name}")
 
     cons: List = []
@@ -201,6 +215,24 @@ def solve_economy(state: EconomyState,
         n[UnitTypeId.BANSHEE] <=
         state.n_starport_techlab * (H / UNIT_COSTS[UnitTypeId.BANSHEE][3])
     )
+    # Liberators: from any starport (reactor doubles); shares capacity
+    # with Medivac/Viking — they all train at the starport.
+    cons.append(
+        n[UnitTypeId.MEDIVAC] + n[UnitTypeId.VIKINGFIGHTER]
+            + n[UnitTypeId.LIBERATOR] <=
+        eff_starport_total * (H / UNIT_COSTS[UnitTypeId.MEDIVAC][3])
+    )
+    # Siege Tanks: from factory with tech-lab. Reactor cannot build
+    # Tanks. Shares capacity with whatever else the Factory could
+    # produce (we only model Tank from factory in this LP).
+    cons.append(
+        n[UnitTypeId.SIEGETANK] <=
+        state.n_factory_techlab * (H / UNIT_COSTS[UnitTypeId.SIEGETANK][3])
+    )
+    # Tank requires existing factory tech-lab (not a planned one —
+    # build time exceeds horizon).
+    if state.n_factory_techlab == 0:
+        cons.append(n[UnitTypeId.SIEGETANK] == 0)
     # SCVs: from CCs (no addon).
     cons.append(
         n[UnitTypeId.SCV] <= eff_cc * (H / UNIT_COSTS[UnitTypeId.SCV][3])
@@ -220,6 +252,14 @@ def solve_economy(state: EconomyState,
     rax_no_addon = max(0, state.n_rax - state.n_rax_techlab - state.n_rax_reactor)
     cons.append(d_addon[UnitTypeId.BARRACKSTECHLAB]
                 + d_addon[UnitTypeId.BARRACKSREACTOR] <= rax_no_addon)
+    # Same for factory and starport.
+    fact_no_addon = max(0, state.n_factory - state.n_factory_techlab
+                        - state.n_factory_reactor)
+    cons.append(d_addon[UnitTypeId.FACTORYTECHLAB]
+                + d_addon[UnitTypeId.FACTORYREACTOR] <= fact_no_addon)
+    sp_no_addon = max(0, state.n_starport - state.n_starport_techlab
+                      - state.n_starport_reactor)
+    cons.append(d_addon[UnitTypeId.STARPORTTECHLAB] <= sp_no_addon)
     # Marauder train requires existing tech lab (not a planned one — addon
     # build time exceeds the horizon for cheap addons too).
     if state.n_rax_techlab == 0:
@@ -238,6 +278,12 @@ def solve_economy(state: EconomyState,
             - state.n_viking - state.pending.get(UnitTypeId.VIKINGFIGHTER, 0)),
         UnitTypeId.BANSHEE: max(0, target_composition.get(UnitTypeId.BANSHEE, 0)
                                    - state.n_banshee - state.pending.get(UnitTypeId.BANSHEE, 0)),
+        UnitTypeId.SIEGETANK: max(0, target_composition.get(UnitTypeId.SIEGETANK, 0)
+                                     - state.n_siegetank
+                                     - state.pending.get(UnitTypeId.SIEGETANK, 0)),
+        UnitTypeId.LIBERATOR: max(0, target_composition.get(UnitTypeId.LIBERATOR, 0)
+                                     - state.n_liberator
+                                     - state.pending.get(UnitTypeId.LIBERATOR, 0)),
     }
     for u, cap in target_rem.items():
         cons.append(n[u] <= cap)
@@ -265,14 +311,16 @@ def solve_economy(state: EconomyState,
                       + target_composition.get(UnitTypeId.MARAUDER, 0) > 0)
     has_air_target = (target_composition.get(UnitTypeId.MEDIVAC, 0)
                       + target_composition.get(UnitTypeId.VIKINGFIGHTER, 0)
-                      + target_composition.get(UnitTypeId.BANSHEE, 0) > 0)
-    # Gas-demand-aware refinery: any planned unit that costs gas
-    # (Marauder, Medivac, Viking, Banshee) creates pressure to open
-    # gas. Without this the LP under-prioritizes the refinery and
-    # gas mining starts ~30-60 sec late.
+                      + target_composition.get(UnitTypeId.BANSHEE, 0)
+                      + target_composition.get(UnitTypeId.LIBERATOR, 0) > 0)
+    has_tank_target = target_composition.get(UnitTypeId.SIEGETANK, 0) > 0
+    # Gas-demand-aware refinery: any planned unit that costs gas creates
+    # pressure to open gas. Without this the LP under-prioritizes the
+    # refinery and gas mining starts ~30-60 sec late.
     needs_gas = any(target_composition.get(u, 0) > 0
                     for u in (UnitTypeId.MARAUDER, UnitTypeId.MEDIVAC,
-                              UnitTypeId.VIKINGFIGHTER, UnitTypeId.BANSHEE))
+                              UnitTypeId.VIKINGFIGHTER, UnitTypeId.BANSHEE,
+                              UnitTypeId.SIEGETANK, UnitTypeId.LIBERATOR))
     # Don't bonus a new depot when one is already on the way; the
     # supply constraint will still force one if it's actually needed.
     no_pending_depot = state.pending_supply_depots == 0
@@ -282,8 +330,9 @@ def solve_economy(state: EconomyState,
             else (20.0 if has_bio_target and state.n_rax < 3 else 3.0)
         ),
         UnitTypeId.FACTORY: (
-            40.0 if (state.n_factory == 0
-                     and (state.n_rax >= 1 and has_air_target)) else 0.0
+            60.0 if (state.n_factory == 0
+                     and (state.n_rax >= 1
+                          and (has_air_target or has_tank_target))) else 0.0
         ),
         UnitTypeId.STARPORT: (
             60.0 if (state.n_starport == 0 and has_air_target
@@ -291,7 +340,8 @@ def solve_economy(state: EconomyState,
         ),
         UnitTypeId.SUPPLYDEPOT: (
             25.0 if (state.supply_left < 4 and no_pending_depot)
-            else (2.0 if no_pending_depot else 0.0)
+            else (1.0 if (state.supply_left < 8 and no_pending_depot)
+                  else 0.0)
         ),
         UnitTypeId.REFINERY: (
             80.0 if (state.n_refinery == 0 and needs_gas)
@@ -309,6 +359,18 @@ def solve_economy(state: EconomyState,
                                              and state.n_rax > 0) else 2.0,
         UnitTypeId.BARRACKSREACTOR: 6.0 if (state.n_rax_reactor == 0
                                             and state.n_rax > 1) else 1.0,
+        # Factory tech-lab is critical when Tank is in target.
+        UnitTypeId.FACTORYTECHLAB: (
+            30.0 if (has_tank_target and state.n_factory_techlab == 0
+                     and state.n_factory > 0) else 1.0
+        ),
+        UnitTypeId.FACTORYREACTOR: 1.0,   # rarely needed (Hellion only)
+        # Starport tech-lab needed for Banshee Cloak research.
+        UnitTypeId.STARPORTTECHLAB: (
+            8.0 if (target_composition.get(UnitTypeId.BANSHEE, 0) > 0
+                    and state.n_starport_techlab == 0
+                    and state.n_starport > 0) else 1.0
+        ),
     }
     obj_addon = sum(addon_bonuses.get(a, 0.0) * d_addon[a] for a in d_addon)
 

@@ -1,0 +1,241 @@
+[
+  {
+    "id": "A1_trivial_15M_vs_1M",
+    "category": "A_sanity",
+    "us_comp": {"MARINE": 15},
+    "them_comp": {"MARINE": 1},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Trivial — 15v1 must be a clean win"
+  },
+  {
+    "id": "A2_trivial_1M_vs_15M",
+    "category": "A_sanity",
+    "us_comp": {"MARINE": 1},
+    "them_comp": {"MARINE": 15},
+    "expected_action": "RETREAT",
+    "expected_outcome": "RETREAT_SAFE",
+    "notes": "Trivial — outnumbered 15:1, must retreat"
+  },
+  {
+    "id": "A3_mirror_5v5",
+    "category": "A_sanity",
+    "us_comp": {"MARINE": 5},
+    "them_comp": {"MARINE": 5},
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Mirror match — fair fight, expect a-move with stim"
+  },
+  {
+    "id": "A4_mirror_10v10",
+    "category": "A_sanity",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"MARINE": 10},
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Mirror at scale"
+  },
+
+  {
+    "id": "B1_2x_adv_marine",
+    "category": "B_numerical",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"MARINE": 5},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "2:1 numerical advantage same comp — clean win"
+  },
+  {
+    "id": "B2_2x_dis_marine",
+    "category": "B_numerical",
+    "us_comp": {"MARINE": 5},
+    "them_comp": {"MARINE": 10},
+    "expected_action": "RETREAT",
+    "expected_outcome": "LOSS_OR_RETREAT",
+    "notes": "2:1 numerical disadvantage — retreat or kite"
+  },
+  {
+    "id": "B3_2x_adv_at_scale",
+    "category": "B_numerical",
+    "us_comp": {"MARINE": 20},
+    "them_comp": {"MARINE": 10},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "2:1 advantage at scale"
+  },
+  {
+    "id": "B4_3x_dis_at_scale",
+    "category": "B_numerical",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"MARINE": 30},
+    "expected_action": "RETREAT",
+    "expected_outcome": "RETREAT_SAFE",
+    "notes": "3:1 disadvantage — must retreat, never engage"
+  },
+
+  {
+    "id": "C1_marine_vs_zergling",
+    "category": "C_counter",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"ZERGLING": 16},
+    "expected_action": "KITE",
+    "expected_outcome": "WIN",
+    "notes": "Marines kite zerglings — classic ranged-vs-melee, marines win cleanly"
+  },
+  {
+    "id": "C2_marine_vs_zealot",
+    "category": "C_counter",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"ZEALOT": 8},
+    "expected_action": "KITE",
+    "expected_outcome": "WIN",
+    "notes": "Marines beat zealots if they kite (zealots are LIGHT)"
+  },
+  {
+    "id": "C3_marine_vs_roach",
+    "category": "C_counter",
+    "us_comp": {"MARINE": 10},
+    "them_comp": {"ROACH": 5},
+    "expected_action": "KITE",
+    "expected_outcome": "WIN",
+    "notes": "Marines vs roaches — close fight, kiting helps"
+  },
+  {
+    "id": "C4_marauder_vs_zealot",
+    "category": "C_counter",
+    "us_comp": {"MARAUDER": 8},
+    "them_comp": {"ZEALOT": 8},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Marauders crush zealots (concussive, ranged, +armor bonus moot here)"
+  },
+  {
+    "id": "C5_marauder_vs_stalker",
+    "category": "C_counter",
+    "us_comp": {"MARAUDER": 8},
+    "them_comp": {"STALKER": 8},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Marauders +bonus vs armored stalkers"
+  },
+  {
+    "id": "C6_marine_vs_hydra",
+    "category": "C_counter",
+    "us_comp": {"MARINE": 12},
+    "them_comp": {"HYDRALISK": 6},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Marines beat hydras when stimmed at parity-supply"
+  },
+
+  {
+    "id": "D1_bio_vs_lurker",
+    "category": "D_tier_counter",
+    "us_comp": {"MARINE": 12, "MARAUDER": 4, "MEDIVAC": 2},
+    "them_comp": {"LURKERMPBURROWED": 6},
+    "expected_action": "RETREAT",
+    "expected_outcome": "LOSS_OR_RETREAT",
+    "notes": "Bio gets shredded by lurker AOE without detection — must retreat"
+  },
+  {
+    "id": "D2_bio_vs_colossus",
+    "category": "D_tier_counter",
+    "us_comp": {"MARINE": 16, "MARAUDER": 4, "MEDIVAC": 2},
+    "them_comp": {"COLOSSUS": 5},
+    "expected_action": "RETREAT",
+    "expected_outcome": "LOSS_OR_RETREAT",
+    "notes": "Colossus +light AOE wipes marines — bad without vikings"
+  },
+  {
+    "id": "D3_bio_vs_tank",
+    "category": "D_tier_counter",
+    "us_comp": {"MARINE": 14, "MARAUDER": 4},
+    "them_comp": {"SIEGETANKSIEGED": 4},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Bio can overrun siegied tanks if you close the gap fast"
+  },
+  {
+    "id": "D4_marauder_vs_immortal",
+    "category": "D_tier_counter",
+    "us_comp": {"MARAUDER": 10},
+    "them_comp": {"IMMORTAL": 4},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Marauder vs immortal — close trade favoring marauders"
+  },
+
+  {
+    "id": "E1_mmm_vs_roach_hydra",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 20, "MARAUDER": 8, "MEDIVAC": 4},
+    "them_comp": {"ROACH": 12, "HYDRALISK": 8},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Standard MMM mid-army vs Zerg Roach/Hydra — winnable with stim+focus"
+  },
+  {
+    "id": "E2_mmm_vs_lurker_swarm",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 20, "MARAUDER": 8, "MEDIVAC": 4},
+    "them_comp": {"LURKERMPBURROWED": 8, "ZERGLING": 12},
+    "expected_action": "RETREAT",
+    "expected_outcome": "LOSS_OR_RETREAT",
+    "notes": "Lurker swarm — bio dies horribly without detection"
+  },
+  {
+    "id": "E3_mmm_with_vikings_vs_zerg_air",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 14, "MARAUDER": 4, "MEDIVAC": 3, "VIKINGFIGHTER": 4},
+    "them_comp": {"MUTALISK": 8, "HYDRALISK": 8},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "Vikings + bio handle muta/hydra with proper focus"
+  },
+  {
+    "id": "E4_mmm_mirror_30v30",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 22, "MARAUDER": 6, "MEDIVAC": 3},
+    "them_comp": {"MARINE": 22, "MARAUDER": 6, "MEDIVAC": 3},
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Mirror MMM mid-army — outcome decided by stim timing + focus"
+  },
+  {
+    "id": "E5_bio_vs_mech",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 16, "MARAUDER": 6, "MEDIVAC": 3},
+    "them_comp": {"SIEGETANKSIEGED": 4, "MARINE": 14, "MARAUDER": 4},
+    "expected_action": "KITE",
+    "expected_outcome": "DRAW",
+    "notes": "Bio vs mech — kite tanks, attack the line marines"
+  },
+  {
+    "id": "E6_bio_vs_protoss_gateway",
+    "category": "E_mid_army",
+    "us_comp": {"MARINE": 18, "MARAUDER": 8, "MEDIVAC": 3},
+    "them_comp": {"ZEALOT": 8, "STALKER": 8, "SENTRY": 2},
+    "expected_action": "ATTACK",
+    "expected_outcome": "WIN",
+    "notes": "MMM vs Gateway-only Protoss — favored matchup"
+  },
+
+  {
+    "id": "F1_huge_mirror_50v50",
+    "category": "F_extreme",
+    "us_comp": {"MARINE": 40, "MARAUDER": 10},
+    "them_comp": {"MARINE": 40, "MARAUDER": 10},
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Stress test: large army mirror"
+  },
+  {
+    "id": "F2_marine_only_vs_aoe",
+    "category": "F_extreme",
+    "us_comp": {"MARINE": 30},
+    "them_comp": {"BANELING": 8, "ZERGLING": 16},
+    "expected_action": "RETREAT",
+    "expected_outcome": "LOSS_OR_RETREAT",
+    "notes": "Banelings AOE will wipe unsplit marines — retreat or scatter"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "id": "20260507_2200_tech_rush_smooth_ramp",
+  "target": "opponent_classifier",
+  "description_nl": "Replace the binary 't > 240' gate in _score_tech_rush with a smooth linear ramp from t=180 to t=300. The 60-game val showed 41/60 games hard-flipping into tech_rush at exactly t=240 because both gates (W_TECH_NO_NATURAL when no natural seen, W_TECH_LOW_PROD when ≤2 production buildings) fire simultaneously at the boundary. A smooth ramp spreads the score change over a 120-game-second window so the optimizer's belief evolves continuously instead of discontinuously.",
+  "rationale_nl": "Earlier today we observed a 47% vs 65% delta and attributed it to this fix being load-bearing in a bad way. After establishing that the 65% was variance (43% on re-run with same code), the L3 fix's actual effect is unknown. This proposal isolates the smooth-ramp change behind L3_USE_TECH_RUSH_RAMP=1; the harness will run 60 games and decide accept/reject via z-test against the new MAX_PARALLEL=22 baseline. If accepted, we know the smooth ramp helps; if rejected, we know it doesn't. Either way, no more guessing.",
+  "env_overrides": {
+    "L3_USE_TECH_RUSH_RAMP": "1",
+    "W_TECH_RAMP_START": "180",
+    "W_TECH_RAMP_FULL": "300"
+  },
+  "parent_baseline_id": "",
+  "author": "claude_in_session"
+}

@@ -33,8 +33,8 @@ USER_AGENT = (
     "(academic SC2 replay analysis; contact pyesley@gmail.com)"
 )
 SLEEP_SECONDS = 1.1
-TARGET_COUNT = 5000       # number of replays to download
-MAX_PAGES = 300           # safety cap (25 replays/page -> 7500 max scanned)
+TARGET_COUNT = 60000      # number of replays to download
+MAX_PAGES = 3000          # safety cap (25 replays/page -> 75000 max scanned)
 REQUEST_TIMEOUT = 30
 
 

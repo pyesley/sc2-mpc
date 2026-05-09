@@ -21,3 +21,34 @@ mining/logs/*.jsonl
 mining/logs/*.out
 mining/logs/*.log
 mining/extracted/scenario_extracted_*.py
+
+# Per-game event logs and snapshots (regeneratable; can be 100s of MB).
+mining/event_logs/
+
+# Generated PDFs (game-report, battle-report) — regenerate from
+# replays + JSONLs via mining.game_report / mining.battle_report.
+mining/reports/
+mining/battles/
+
+# Test-suite results — regenerate via mining.scenario_suite.
+mining/scenario_results_*.json
+mining/scenario_results_*.md
+mining/grid_sweep_results.*
+
+# Pro-replay extraction (12MB+, regenerate via mining.scenario_extractor).
+mining/scenarios_pro.json
+mining/scenarios_pro_sampled.json
+mining/scenario_pro_top1.json
+
+# IDE configs
+.idea/
+
+# Reference papers (large PDFs, not source code)
+papers/
+
+# Mined replay artifacts (regenerate via prior + scout_mining batchers)
+mining/scout_mining/*.parquet
+mining/scout_mining/*.pkl
+
+# Generated game-time replay artifacts
+mining/replays/

@@ -1,0 +1,13 @@
+{
+  "id": "20260508_p003_recency_decay",
+  "target": "opponent_classifier",
+  "description_nl": "Enable L3_USE_RECENCY_DECAY=1 in _score_early_rush. Default behavior uses max_count_seen with a binary t<240 admit gate, so once aggressive units (Zergling/Zealot/Marine) have ever been seen, they keep contributing to the early_rush score forever. With the flag, the score is computed via _effective_unit_count(), which returns max_count_seen before t=W_RUSH_DECAY_AFTER_T (240s) and then linearly decays over W_RUSH_RECENCY_WINDOW (240s) of stale-time. Dead-and-gone aggression fades from the score, fixing the sticky-early_rush behavior observed in the 60-game val (19/60 stuck on early_rush from t=60s).",
+  "rationale_nl": "This is the second of the L3 fixes I originally bundled and rolled back together as 'harmful' — but that judgement was based on eyeballed variance, not statistical measurement. p001 already validated the same flag pattern (L3_USE_TECH_RUSH_RAMP) at +18.3pp p=0.022. By the same mechanism logic, smoother / less-sticky beliefs help the scout optimizer's ΔH calculation. If accepted, two compounding L3 wins. Same env-flag pattern as p001 — no structural code change, easy revert. Builds on the active baseline (61.7% with smooth tech-rush ramp).",
+  "env_overrides": {
+    "L3_USE_RECENCY_DECAY": "1",
+    "W_RUSH_RECENCY_WINDOW": "240",
+    "W_RUSH_DECAY_AFTER_T": "240"
+  },
+  "parent_baseline_id": "20260507_2200_tech_rush_smooth_ramp",
+  "author": "claude_in_session"
+}

@@ -69,6 +69,33 @@ def run_one(game_id: int, diff: str, race: str, map_name: str,
     flagged = re.findall(r"^FLAGGED_SCENARIO:\s+(\S+)\s*$", out, re.MULTILINE)
     flagged = [p for p in flagged if not p.startswith("ERROR")]
     phase_transitions = re.findall(r"\[MACRO\] phase → (\w+)", out)
+    layer12 = ""
+    m12 = re.search(r"^\[LAYER12\] (.+)$", out, re.MULTILINE)
+    if m12:
+        layer12 = m12.group(1)
+    # Layer 3 milestones — capture (milestone_s -> top_class) and final.
+    # Format: "[LAYER3] t=120 top=standard_macro conf=0.47 belief=..."
+    layer3_milestones: dict = {}
+    for mm in re.finditer(
+            r"^\[LAYER3\] t=(\d+) top=(\S+) conf=(\S+) belief=(\S+)\s*$",
+            out, re.MULTILINE):
+        layer3_milestones[int(mm.group(1))] = {
+            "top": mm.group(2),
+            "conf": mm.group(3),
+            "belief": mm.group(4),
+        }
+    layer3_final = {}
+    mf = re.search(
+        r"^\[LAYER3_FINAL\] t=(\d+) top=(\S+) conf=(\S+) belief=(\S+)\s*$",
+        out, re.MULTILINE)
+    if mf:
+        layer3_final = {
+            "t": int(mf.group(1)),
+            "top": mf.group(2),
+            "conf": mf.group(3),
+            "belief": mf.group(4),
+        }
+    has_traceback = bool(re.search(r"^Traceback", out, re.MULTILINE))
     return {
         "id": game_id,
         "diff": diff,
@@ -79,6 +106,10 @@ def run_one(game_id: int, diff: str, race: str, map_name: str,
         "phase_transitions": phase_transitions,
         "wall_time": wall,
         "stdout_tail": "\n".join(out.splitlines()[-25:]),
+        "layer12": layer12,
+        "layer3_milestones": layer3_milestones,
+        "layer3_final": layer3_final,
+        "has_traceback": has_traceback,
     }
 
 
@@ -115,6 +146,120 @@ def aggregate(results: List[dict]) -> None:
     for r in results:
         for p in r["phase_transitions"]:
             phase_counter[p] += 1
+    # Layer 1+2 telemetry aggregation
+    n_with_layer12 = sum(1 for r in results if r.get("layer12"))
+    n_traceback = sum(1 for r in results if r.get("has_traceback"))
+    race_counts = defaultdict(int)
+    race_inferred_times = []
+    nat_times = []
+    third_times = []
+    gas_times = []
+    n_prod_list = []
+    scout_outcomes = defaultdict(int)
+    for r in results:
+        l12 = r.get("layer12") or ""
+        # Parse "race=Z race_t=42 nat_t=180 third_t=-1 gas_t=120 n_prod=4 scout_done=worker_scout:scouted@65 scout_pending=1"
+        m = re.search(r"race=(\S+)", l12)
+        if m:
+            race_counts[m.group(1)] += 1
+        for tag, lst in (("race_t", race_inferred_times),
+                          ("nat_t", nat_times),
+                          ("third_t", third_times),
+                          ("gas_t", gas_times)):
+            mm = re.search(rf"{tag}=([-\d.]+)", l12)
+            if mm:
+                v = float(mm.group(1))
+                if v >= 0:
+                    lst.append(v)
+        mp = re.search(r"n_prod=(\d+)", l12)
+        if mp:
+            n_prod_list.append(int(mp.group(1)))
+        ms = re.search(r"scout_done=(\S+)", l12)
+        if ms and ms.group(1) != "—":
+            for chunk in ms.group(1).split(","):
+                # "worker_scout:scouted@65"
+                bits = chunk.split(":")
+                if len(bits) >= 2:
+                    outcome = bits[1].split("@")[0]
+                    scout_outcomes[f"{bits[0]}:{outcome}"] += 1
+
+    print(f"\n=== Layer 1+2 telemetry ({n_with_layer12}/{n} games reported, "
+          f"{n_traceback} tracebacks) ===")
+    if race_counts:
+        rc_str = " ".join(f"{r}={c}" for r, c in sorted(race_counts.items()))
+        print(f"  race inferred: {rc_str}")
+    if race_inferred_times:
+        race_inferred_times.sort()
+        med = race_inferred_times[len(race_inferred_times) // 2]
+        print(f"  race_t (n={len(race_inferred_times)}): "
+              f"median={med:.0f}s  min={race_inferred_times[0]:.0f}s  "
+              f"max={race_inferred_times[-1]:.0f}s")
+    if nat_times:
+        nat_times.sort()
+        med = nat_times[len(nat_times) // 2]
+        print(f"  nat_taken (n={len(nat_times)}/{n}): "
+              f"median={med:.0f}s  min={nat_times[0]:.0f}s  "
+              f"max={nat_times[-1]:.0f}s")
+    if gas_times:
+        gas_times.sort()
+        med = gas_times[len(gas_times) // 2]
+        print(f"  gas_first (n={len(gas_times)}/{n}): median={med:.0f}s")
+    if n_prod_list:
+        n_prod_list.sort()
+        print(f"  n_prod_seen median={n_prod_list[len(n_prod_list)//2]}  "
+              f"max={max(n_prod_list)}")
+    if scout_outcomes:
+        print(f"  scout outcomes:")
+        for k, c in sorted(scout_outcomes.items(), key=lambda kv: -kv[1]):
+            print(f"    {k}: {c}")
+
+    # Layer 3 classifier aggregation — class distribution per milestone
+    milestones = sorted({ms for r in results
+                          for ms in (r.get("layer3_milestones") or {}).keys()})
+    if milestones:
+        classes = ["early_rush", "tech_rush", "economic_greedy",
+                   "harass", "standard_macro", "unknown", "—"]
+        print(f"\n=== Layer 3 classifier per-milestone top-class distribution "
+              f"(N={n} games) ===")
+        header = f"  {'t(s)':>5}  " + "  ".join(f"{c:>15}" for c in classes) \
+                  + f"  {'mean_conf':>9}"
+        print(header)
+        print("  " + "-" * (len(header) - 2))
+        for ms in milestones:
+            row = {c: 0 for c in classes}
+            confs = []
+            for r in results:
+                d = (r.get("layer3_milestones") or {}).get(ms)
+                if d is None:
+                    continue
+                row[d["top"]] = row.get(d["top"], 0) + 1
+                try:
+                    confs.append(float(d["conf"]))
+                except ValueError:
+                    pass
+            mean_conf = (sum(confs) / len(confs)) if confs else 0.0
+            cells = "  ".join(f"{row.get(c, 0):>15}" for c in classes)
+            print(f"  {ms:>5}  {cells}  {mean_conf:>9.2f}")
+        # Final classification across games
+        finals = [r.get("layer3_final") or {} for r in results]
+        final_top = defaultdict(int)
+        final_confs = []
+        for f in finals:
+            top = f.get("top")
+            if top:
+                final_top[top] += 1
+            try:
+                if f.get("conf"):
+                    final_confs.append(float(f["conf"]))
+            except ValueError:
+                pass
+        if final_top:
+            mean_c = (sum(final_confs) / len(final_confs)) if final_confs else 0.0
+            print(f"\n  [LAYER3_FINAL] across {sum(final_top.values())} games "
+                  f"(mean_conf={mean_c:.2f}):")
+            for c, k in sorted(final_top.items(), key=lambda kv: -kv[1]):
+                print(f"    {c:<18s} {k}")
+
     print("\nPhase transitions across all games (occurrences):")
     for p, c in sorted(phase_counter.items(), key=lambda kv: -kv[1]):
         print(f"  {p:<18s} {c}")

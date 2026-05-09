@@ -1,0 +1,11 @@
+{
+  "id": "20260507_2200_lower_opt_threshold",
+  "target": "scout_optimizer",
+  "description_nl": "Lower the optimizer activation threshold from 0.05 to 0.02 so more scouts fire when belief is sharp. Hypothesis: with sharp belief at t=240+, the previous threshold was suppressing useful late-game checks; lower threshold should let some of those fire.",
+  "rationale_nl": "Smoke test 2026-05-07 showed the optimizer at threshold=0.15 produced almost no scouting after t=240 (classifier stayed 'unknown' through t=240). Conservative threshold may be over-correcting. Try the other direction: lower threshold, see if more late-game scouting helps belief sharpness and downstream decisions.",
+  "env_overrides": {
+    "W_OPT_THRESHOLD": "0.02"
+  },
+  "parent_baseline_id": "",
+  "author": "human"
+}

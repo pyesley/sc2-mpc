@@ -1,0 +1,11 @@
+{
+  "id": "20260508_p004_freq_prior_05",
+  "target": "scout_optimizer",
+  "description_nl": "Enable W_OPT_FREQ_PRIOR=0.5 with the new replay-mined scout-action library (scout_freq_25k.pkl, 13,124 Terran games / 25.5k pro replays). The library_builder appends one LibraryEntry per (my_race, opp_race, t_bin, spec) cell with frequency = empirical P(spec | cell). Seed entries' frequency was changed from 1.0 to 0.0 so they are neutral under the prior knob, while mined entries lift their numerator by (1 + 0.5 * freq). Strongest per-cell signals: TvP early reaper_poke_main 25.5%, TvZ early reaper_check_natural_mineral_line 6.8% (vs 3.2% TvP), TvT/TvZ medivac_overflight 0.2% (no air threat). The optimizer's J/cost picker should now favor scout actions pros use most in each matchup-time cell.",
+  "rationale_nl": "First Shift-2 proposal: replay-mined prior over scout actions. The 25.5k pro corpus produced non-uniform per-cell empirical frequencies, which is exactly what the W_OPT_FREQ_PRIOR knob is designed to consume. Variance floor at N=60 is ~+8.5pp at α=0.10; this is a multi-cell prior change so a meaningful effect (positive or negative) is plausible. If accepted, opens the Shift-2 path (replay-mined classifier next). If rejected at the conservative W=0.5, sweep to W=1.0/2.0 before declaring the prior unhelpful.",
+  "env_overrides": {
+    "W_OPT_FREQ_PRIOR": "0.5"
+  },
+  "parent_baseline_id": "20260507_2200_tech_rush_smooth_ramp",
+  "author": "claude_in_session"
+}
