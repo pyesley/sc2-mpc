@@ -1,0 +1,1340 @@
+[
+  {
+    "id": "growpro_02000_TvT_00",
+    "category": "G_growpro_2000_TvT",
+    "us_comp": {
+      "MARINE": 22,
+      "MARAUDER": 2,
+      "MEDIVAC": 2,
+      "LIBERATOR": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "MARINE": 18,
+      "MARAUDER": 4,
+      "SIEGETANKSIEGED": 1,
+      "MEDIVAC": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=28  them_total_units=25.",
+    "budget": 2000,
+    "opp_race": "T",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvT_01",
+    "category": "G_growpro_2000_TvT",
+    "us_comp": {
+      "CYCLONE": 1,
+      "MARINE": 12,
+      "MARAUDER": 4,
+      "SIEGETANKSIEGED": 1,
+      "MEDIVAC": 2,
+      "LIBERATOR": 1
+    },
+    "them_comp": {
+      "MEDIVAC": 7,
+      "MARINE": 18,
+      "MARAUDER": 1,
+      "SIEGETANKSIEGED": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=21  them_total_units=27.",
+    "budget": 2000,
+    "opp_race": "T",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvT_02",
+    "category": "G_growpro_2000_TvT",
+    "us_comp": {
+      "MARINE": 15,
+      "LIBERATOR": 1,
+      "MARAUDER": 2,
+      "MEDIVAC": 2,
+      "SIEGETANKSIEGED": 2
+    },
+    "them_comp": {
+      "MARAUDER": 1,
+      "MARINE": 25,
+      "MEDIVAC": 4,
+      "GHOST": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=22  them_total_units=31.",
+    "budget": 2000,
+    "opp_race": "T",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvZ_00",
+    "category": "G_growpro_2000_TvZ",
+    "us_comp": {
+      "MARINE": 12,
+      "VIKINGFIGHTER": 1,
+      "MEDIVAC": 2,
+      "MARAUDER": 1,
+      "SIEGETANKSIEGED": 3
+    },
+    "them_comp": {
+      "QUEEN": 2,
+      "MUTALISK": 1,
+      "ZERGLING": 13,
+      "ROACH": 1,
+      "ULTRALISK": 1,
+      "BANELING": 5,
+      "INFESTOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=19  them_total_units=24.",
+    "budget": 2000,
+    "opp_race": "Z",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvZ_01",
+    "category": "G_growpro_2000_TvZ",
+    "us_comp": {
+      "MARINE": 7,
+      "MARAUDER": 2,
+      "SIEGETANKSIEGED": 4,
+      "MEDIVAC": 2,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "BANELING": 5,
+      "MUTALISK": 1,
+      "ZERGLING": 14,
+      "QUEEN": 4,
+      "HYDRALISK": 2,
+      "ROACH": 3
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=16  them_total_units=29.",
+    "budget": 2000,
+    "opp_race": "Z",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvZ_02",
+    "category": "G_growpro_2000_TvZ",
+    "us_comp": {
+      "MARINE": 20,
+      "MEDIVAC": 3,
+      "SIEGETANKSIEGED": 2,
+      "MARAUDER": 1
+    },
+    "them_comp": {
+      "ZERGLING": 7,
+      "CORRUPTOR": 2,
+      "ROACH": 4,
+      "BANELING": 4,
+      "RAVAGER": 1,
+      "ULTRALISK": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=26  them_total_units=19.",
+    "budget": 2000,
+    "opp_race": "Z",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvP_00",
+    "category": "G_growpro_2000_TvP",
+    "us_comp": {
+      "MARINE": 12,
+      "LIBERATOR": 1,
+      "MEDIVAC": 3,
+      "MARAUDER": 3,
+      "SIEGETANKSIEGED": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "ADEPT": 4,
+      "ARCHON": 1,
+      "COLOSSUS": 1,
+      "STALKER": 3,
+      "ZEALOT": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=21  them_total_units=10.",
+    "budget": 2000,
+    "opp_race": "P",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvP_01",
+    "category": "G_growpro_2000_TvP",
+    "us_comp": {
+      "MARAUDER": 2,
+      "MARINE": 13,
+      "GHOST": 1,
+      "SIEGETANKSIEGED": 2,
+      "VIKINGFIGHTER": 1,
+      "MEDIVAC": 1
+    },
+    "them_comp": {
+      "COLOSSUS": 1,
+      "STALKER": 4,
+      "PHOENIX": 1,
+      "ADEPT": 3,
+      "ZEALOT": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=20  them_total_units=10.",
+    "budget": 2000,
+    "opp_race": "P",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_02000_TvP_02",
+    "category": "G_growpro_2000_TvP",
+    "us_comp": {
+      "MARINE": 16,
+      "LIBERATOR": 2,
+      "MARAUDER": 2,
+      "SIEGETANKSIEGED": 1,
+      "MEDIVAC": 2
+    },
+    "them_comp": {
+      "STALKER": 5,
+      "ADEPT": 4,
+      "ZEALOT": 3,
+      "DARKTEMPLAR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=2000, sampled_from=pro. us_total_units=23  them_total_units=13.",
+    "budget": 2000,
+    "opp_race": "P",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvT_00",
+    "category": "G_growpro_3000_TvT",
+    "us_comp": {
+      "MEDIVAC": 5,
+      "MARINE": 23,
+      "MARAUDER": 5,
+      "VIKINGFIGHTER": 2,
+      "BANSHEE": 1
+    },
+    "them_comp": {
+      "MARINE": 25,
+      "HELLION": 1,
+      "MARAUDER": 7,
+      "MEDIVAC": 3,
+      "GHOST": 1,
+      "SIEGETANKSIEGED": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=36  them_total_units=38.",
+    "budget": 3000,
+    "opp_race": "T",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvT_01",
+    "category": "G_growpro_3000_TvT",
+    "us_comp": {
+      "SIEGETANKSIEGED": 2,
+      "MEDIVAC": 4,
+      "MARINE": 16,
+      "MARAUDER": 9,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "MARINE": 23,
+      "MARAUDER": 5,
+      "SIEGETANKSIEGED": 1,
+      "REAPER": 1,
+      "MEDIVAC": 2,
+      "VIKINGFIGHTER": 2,
+      "LIBERATOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=32  them_total_units=35.",
+    "budget": 3000,
+    "opp_race": "T",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvT_02",
+    "category": "G_growpro_3000_TvT",
+    "us_comp": {
+      "LIBERATOR": 3,
+      "MARINE": 23,
+      "MEDIVAC": 6,
+      "MARAUDER": 2,
+      "HELLION": 1,
+      "GHOST": 1
+    },
+    "them_comp": {
+      "MARINE": 16,
+      "MEDIVAC": 4,
+      "LIBERATOR": 3,
+      "THOR": 1,
+      "MARAUDER": 4,
+      "HELLION": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=36  them_total_units=29.",
+    "budget": 3000,
+    "opp_race": "T",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvZ_00",
+    "category": "G_growpro_3000_TvZ",
+    "us_comp": {
+      "MARINE": 32,
+      "MARAUDER": 2,
+      "VIKINGFIGHTER": 2,
+      "MEDIVAC": 3,
+      "GHOST": 1,
+      "HELLION": 1,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "ZERGLING": 15,
+      "BANELING": 5,
+      "QUEEN": 4,
+      "MUTALISK": 2,
+      "ROACH": 4,
+      "ULTRALISK": 1,
+      "HYDRALISK": 1,
+      "CORRUPTOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=42  them_total_units=33.",
+    "budget": 3000,
+    "opp_race": "Z",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvZ_01",
+    "category": "G_growpro_3000_TvZ",
+    "us_comp": {
+      "MEDIVAC": 3,
+      "MARAUDER": 7,
+      "MARINE": 26,
+      "BANSHEE": 2
+    },
+    "them_comp": {
+      "ZERGLING": 21,
+      "BROODLORD": 1,
+      "MUTALISK": 2,
+      "ROACH": 2,
+      "BANELING": 7,
+      "QUEEN": 2,
+      "CORRUPTOR": 1,
+      "HYDRALISK": 1,
+      "INFESTOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=38  them_total_units=38.",
+    "budget": 3000,
+    "opp_race": "Z",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvZ_02",
+    "category": "G_growpro_3000_TvZ",
+    "us_comp": {
+      "MARINE": 24,
+      "LIBERATOR": 1,
+      "VIKINGFIGHTER": 1,
+      "MEDIVAC": 7,
+      "SIEGETANKSIEGED": 2,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "RAVAGER": 3,
+      "ZERGLING": 22,
+      "MUTALISK": 4,
+      "BANELING": 6,
+      "QUEEN": 2,
+      "CORRUPTOR": 2,
+      "ROACH": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=36  them_total_units=40.",
+    "budget": 3000,
+    "opp_race": "Z",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvP_00",
+    "category": "G_growpro_3000_TvP",
+    "us_comp": {
+      "GHOST": 3,
+      "MARINE": 22,
+      "MARAUDER": 5,
+      "HELLION": 1,
+      "MEDIVAC": 3,
+      "SIEGETANKSIEGED": 1
+    },
+    "them_comp": {
+      "ADEPT": 2,
+      "COLOSSUS": 2,
+      "DARKTEMPLAR": 1,
+      "ZEALOT": 1,
+      "STALKER": 3,
+      "TEMPEST": 1,
+      "HIGHTEMPLAR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=35  them_total_units=11.",
+    "budget": 3000,
+    "opp_race": "P",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvP_01",
+    "category": "G_growpro_3000_TvP",
+    "us_comp": {
+      "MARINE": 28,
+      "MEDIVAC": 1,
+      "SIEGETANKSIEGED": 2,
+      "LIBERATOR": 2,
+      "MARAUDER": 4
+    },
+    "them_comp": {
+      "STALKER": 3,
+      "ADEPT": 8,
+      "HIGHTEMPLAR": 2,
+      "ARCHON": 1,
+      "ZEALOT": 1,
+      "COLOSSUS": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=37  them_total_units=16.",
+    "budget": 3000,
+    "opp_race": "P",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_03000_TvP_02",
+    "category": "G_growpro_3000_TvP",
+    "us_comp": {
+      "MARINE": 21,
+      "MARAUDER": 2,
+      "MEDIVAC": 3,
+      "LIBERATOR": 3,
+      "SIEGETANKSIEGED": 1,
+      "VIKINGFIGHTER": 2
+    },
+    "them_comp": {
+      "ADEPT": 7,
+      "DISRUPTOR": 1,
+      "COLOSSUS": 1,
+      "STALKER": 4,
+      "HIGHTEMPLAR": 1,
+      "ZEALOT": 3
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=3000, sampled_from=pro. us_total_units=32  them_total_units=17.",
+    "budget": 3000,
+    "opp_race": "P",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvT_00",
+    "category": "G_growpro_5000_TvT",
+    "us_comp": {
+      "MARINE": 32,
+      "MARAUDER": 5,
+      "SIEGETANKSIEGED": 4,
+      "LIBERATOR": 2,
+      "MEDIVAC": 3,
+      "GHOST": 1,
+      "THOR": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "MARINE": 29,
+      "CYCLONE": 1,
+      "MEDIVAC": 6,
+      "THOR": 1,
+      "LIBERATOR": 1,
+      "MARAUDER": 4,
+      "SIEGETANKSIEGED": 3,
+      "GHOST": 2,
+      "REAPER": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=49  them_total_units=49.",
+    "budget": 5000,
+    "opp_race": "T",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvT_01",
+    "category": "G_growpro_5000_TvT",
+    "us_comp": {
+      "MARAUDER": 8,
+      "MARINE": 44,
+      "MEDIVAC": 3,
+      "LIBERATOR": 3,
+      "SIEGETANKSIEGED": 3
+    },
+    "them_comp": {
+      "MARINE": 28,
+      "MEDIVAC": 8,
+      "SIEGETANKSIEGED": 2,
+      "MARAUDER": 10,
+      "REAPER": 3,
+      "HELLION": 1,
+      "VIKINGFIGHTER": 2,
+      "LIBERATOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=61  them_total_units=55.",
+    "budget": 5000,
+    "opp_race": "T",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvT_02",
+    "category": "G_growpro_5000_TvT",
+    "us_comp": {
+      "MEDIVAC": 9,
+      "MARINE": 31,
+      "LIBERATOR": 2,
+      "MARAUDER": 7,
+      "THOR": 1,
+      "CYCLONE": 1,
+      "VIKINGFIGHTER": 1,
+      "SIEGETANKSIEGED": 1
+    },
+    "them_comp": {
+      "MARINE": 34,
+      "MARAUDER": 6,
+      "MEDIVAC": 7,
+      "SIEGETANKSIEGED": 4,
+      "VIKINGFIGHTER": 1,
+      "LIBERATOR": 1,
+      "HELLION": 3
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=53  them_total_units=56.",
+    "budget": 5000,
+    "opp_race": "T",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvZ_00",
+    "category": "G_growpro_5000_TvZ",
+    "us_comp": {
+      "MARAUDER": 10,
+      "MARINE": 35,
+      "SIEGETANKSIEGED": 3,
+      "MEDIVAC": 4,
+      "VIKINGFIGHTER": 3,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "CORRUPTOR": 4,
+      "MUTALISK": 3,
+      "QUEEN": 2,
+      "ULTRALISK": 1,
+      "RAVAGER": 5,
+      "ZERGLING": 17,
+      "HYDRALISK": 3,
+      "BANELING": 4,
+      "ROACH": 7
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=56  them_total_units=46.",
+    "budget": 5000,
+    "opp_race": "Z",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvZ_01",
+    "category": "G_growpro_5000_TvZ",
+    "us_comp": {
+      "MARINE": 38,
+      "GHOST": 1,
+      "MARAUDER": 8,
+      "LIBERATOR": 2,
+      "SIEGETANKSIEGED": 3,
+      "VIKINGFIGHTER": 1,
+      "MEDIVAC": 4
+    },
+    "them_comp": {
+      "QUEEN": 6,
+      "BANELING": 5,
+      "CORRUPTOR": 4,
+      "ZERGLING": 24,
+      "RAVAGER": 2,
+      "HYDRALISK": 2,
+      "BROODLORD": 1,
+      "ULTRALISK": 1,
+      "ROACH": 3,
+      "MUTALISK": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=57  them_total_units=49.",
+    "budget": 5000,
+    "opp_race": "Z",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvZ_02",
+    "category": "G_growpro_5000_TvZ",
+    "us_comp": {
+      "MARAUDER": 9,
+      "MEDIVAC": 6,
+      "MARINE": 30,
+      "BANSHEE": 1,
+      "LIBERATOR": 1,
+      "VIKINGFIGHTER": 2,
+      "SIEGETANKSIEGED": 3
+    },
+    "them_comp": {
+      "ZERGLING": 20,
+      "BANELING": 7,
+      "RAVAGER": 5,
+      "HYDRALISK": 3,
+      "CORRUPTOR": 4,
+      "ULTRALISK": 2,
+      "ROACH": 5,
+      "QUEEN": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=52  them_total_units=48.",
+    "budget": 5000,
+    "opp_race": "Z",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvP_00",
+    "category": "G_growpro_5000_TvP",
+    "us_comp": {
+      "MARINE": 30,
+      "MARAUDER": 15,
+      "VIKINGFIGHTER": 2,
+      "MEDIVAC": 4,
+      "SIEGETANKSIEGED": 2,
+      "LIBERATOR": 1
+    },
+    "them_comp": {
+      "PHOENIX": 1,
+      "IMMORTAL": 1,
+      "ADEPT": 8,
+      "STALKER": 3,
+      "ZEALOT": 1,
+      "TEMPEST": 2,
+      "COLOSSUS": 2,
+      "HIGHTEMPLAR": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=54  them_total_units=20.",
+    "budget": 5000,
+    "opp_race": "P",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvP_01",
+    "category": "G_growpro_5000_TvP",
+    "us_comp": {
+      "SIEGETANKSIEGED": 7,
+      "MARINE": 29,
+      "MEDIVAC": 8,
+      "MARAUDER": 3,
+      "HELLION": 2,
+      "LIBERATOR": 1
+    },
+    "them_comp": {
+      "ADEPT": 9,
+      "STALKER": 5,
+      "ZEALOT": 3,
+      "ARCHON": 2,
+      "IMMORTAL": 2,
+      "HIGHTEMPLAR": 1,
+      "PHOENIX": 2,
+      "SENTRY": 1,
+      "COLOSSUS": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=50  them_total_units=26.",
+    "budget": 5000,
+    "opp_race": "P",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_05000_TvP_02",
+    "category": "G_growpro_5000_TvP",
+    "us_comp": {
+      "MARINE": 35,
+      "MEDIVAC": 5,
+      "LIBERATOR": 3,
+      "BANSHEE": 1,
+      "MARAUDER": 5,
+      "VIKINGFIGHTER": 1,
+      "GHOST": 2,
+      "SIEGETANKSIEGED": 1,
+      "HELLION": 1,
+      "CYCLONE": 1
+    },
+    "them_comp": {
+      "ZEALOT": 3,
+      "ADEPT": 9,
+      "STALKER": 8,
+      "PHOENIX": 3,
+      "HIGHTEMPLAR": 2,
+      "DISRUPTOR": 1,
+      "COLOSSUS": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=5000, sampled_from=pro. us_total_units=55  them_total_units=27.",
+    "budget": 5000,
+    "opp_race": "P",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvT_00",
+    "category": "G_growpro_8000_TvT",
+    "us_comp": {
+      "MARINE": 62,
+      "MEDIVAC": 14,
+      "VIKINGFIGHTER": 2,
+      "MARAUDER": 8,
+      "GHOST": 2,
+      "LIBERATOR": 2,
+      "SIEGETANKSIEGED": 4,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "MARINE": 52,
+      "VIKINGFIGHTER": 3,
+      "MEDIVAC": 10,
+      "MARAUDER": 7,
+      "HELLION": 1,
+      "LIBERATOR": 5,
+      "SIEGETANKSIEGED": 4,
+      "THOR": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=95  them_total_units=83.",
+    "budget": 8000,
+    "opp_race": "T",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvT_01",
+    "category": "G_growpro_8000_TvT",
+    "us_comp": {
+      "MARINE": 71,
+      "LIBERATOR": 2,
+      "MARAUDER": 9,
+      "MEDIVAC": 8,
+      "GHOST": 1,
+      "SIEGETANKSIEGED": 4,
+      "BANSHEE": 1,
+      "REAPER": 1,
+      "CYCLONE": 1,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "MEDIVAC": 13,
+      "MARINE": 62,
+      "BANSHEE": 1,
+      "SIEGETANKSIEGED": 2,
+      "GHOST": 5,
+      "MARAUDER": 9,
+      "LIBERATOR": 1,
+      "VIKINGFIGHTER": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=99  them_total_units=95.",
+    "budget": 8000,
+    "opp_race": "T",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvT_02",
+    "category": "G_growpro_8000_TvT",
+    "us_comp": {
+      "MARINE": 68,
+      "MEDIVAC": 11,
+      "SIEGETANKSIEGED": 4,
+      "MARAUDER": 6,
+      "BANSHEE": 2,
+      "LIBERATOR": 4,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "MEDIVAC": 12,
+      "MARINE": 58,
+      "SIEGETANKSIEGED": 4,
+      "MARAUDER": 17,
+      "HELLION": 2,
+      "LIBERATOR": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=96  them_total_units=95.",
+    "budget": 8000,
+    "opp_race": "T",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvZ_00",
+    "category": "G_growpro_8000_TvZ",
+    "us_comp": {
+      "MARINE": 58,
+      "MARAUDER": 11,
+      "LIBERATOR": 3,
+      "SIEGETANKSIEGED": 5,
+      "VIKINGFIGHTER": 2,
+      "MEDIVAC": 4,
+      "THOR": 1,
+      "GHOST": 1,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "RAVAGER": 4,
+      "QUEEN": 11,
+      "BANELING": 12,
+      "ZERGLING": 57,
+      "CORRUPTOR": 2,
+      "MUTALISK": 3,
+      "ROACH": 11,
+      "ULTRALISK": 1,
+      "HYDRALISK": 5,
+      "LURKERMPBURROWED": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=86  them_total_units=107.",
+    "budget": 8000,
+    "opp_race": "Z",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvZ_01",
+    "category": "G_growpro_8000_TvZ",
+    "us_comp": {
+      "MARINE": 51,
+      "MEDIVAC": 10,
+      "MARAUDER": 9,
+      "CYCLONE": 1,
+      "GHOST": 1,
+      "BANSHEE": 1,
+      "SIEGETANKSIEGED": 7,
+      "REAPER": 1,
+      "LIBERATOR": 3
+    },
+    "them_comp": {
+      "ULTRALISK": 2,
+      "ZERGLING": 51,
+      "QUEEN": 5,
+      "RAVAGER": 4,
+      "BANELING": 6,
+      "ROACH": 13,
+      "INFESTOR": 3,
+      "HYDRALISK": 1,
+      "CORRUPTOR": 3,
+      "BROODLORD": 1,
+      "MUTALISK": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=84  them_total_units=91.",
+    "budget": 8000,
+    "opp_race": "Z",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvZ_02",
+    "category": "G_growpro_8000_TvZ",
+    "us_comp": {
+      "MEDIVAC": 6,
+      "MARINE": 54,
+      "MARAUDER": 13,
+      "VIKINGFIGHTER": 2,
+      "SIEGETANKSIEGED": 5,
+      "HELLION": 1,
+      "LIBERATOR": 2,
+      "GHOST": 1,
+      "THOR": 1
+    },
+    "them_comp": {
+      "INFESTOR": 3,
+      "ZERGLING": 48,
+      "MUTALISK": 5,
+      "ROACH": 7,
+      "BANELING": 10,
+      "CORRUPTOR": 3,
+      "RAVAGER": 4,
+      "BROODLORD": 1,
+      "QUEEN": 8,
+      "ULTRALISK": 1,
+      "HYDRALISK": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=85  them_total_units=91.",
+    "budget": 8000,
+    "opp_race": "Z",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvP_00",
+    "category": "G_growpro_8000_TvP",
+    "us_comp": {
+      "MEDIVAC": 8,
+      "VIKINGFIGHTER": 5,
+      "MARINE": 60,
+      "SIEGETANKSIEGED": 2,
+      "MARAUDER": 13,
+      "GHOST": 3,
+      "LIBERATOR": 1,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "ADEPT": 17,
+      "STALKER": 12,
+      "HIGHTEMPLAR": 3,
+      "PHOENIX": 1,
+      "IMMORTAL": 3,
+      "COLOSSUS": 3,
+      "ZEALOT": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=93  them_total_units=40.",
+    "budget": 8000,
+    "opp_race": "P",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvP_01",
+    "category": "G_growpro_8000_TvP",
+    "us_comp": {
+      "MARINE": 61,
+      "GHOST": 1,
+      "MARAUDER": 13,
+      "SIEGETANKSIEGED": 5,
+      "CYCLONE": 3,
+      "MEDIVAC": 8,
+      "VIKINGFIGHTER": 1,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "ADEPT": 16,
+      "ARCHON": 2,
+      "IMMORTAL": 4,
+      "HIGHTEMPLAR": 2,
+      "STALKER": 14,
+      "ZEALOT": 4,
+      "DISRUPTOR": 2,
+      "PHOENIX": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=93  them_total_units=45.",
+    "budget": 8000,
+    "opp_race": "P",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_08000_TvP_02",
+    "category": "G_growpro_8000_TvP",
+    "us_comp": {
+      "SIEGETANKSIEGED": 4,
+      "MARINE": 55,
+      "LIBERATOR": 4,
+      "MEDIVAC": 16,
+      "MARAUDER": 9,
+      "VIKINGFIGHTER": 1,
+      "GHOST": 1,
+      "HELLION": 1
+    },
+    "them_comp": {
+      "PHOENIX": 2,
+      "ADEPT": 18,
+      "ZEALOT": 3,
+      "STALKER": 18,
+      "SENTRY": 1,
+      "IMMORTAL": 2,
+      "DISRUPTOR": 1,
+      "HIGHTEMPLAR": 2
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=8000, sampled_from=pro. us_total_units=91  them_total_units=47.",
+    "budget": 8000,
+    "opp_race": "P",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvT_00",
+    "category": "G_growpro_10000_TvT",
+    "us_comp": {
+      "MARINE": 49,
+      "MEDIVAC": 11,
+      "LIBERATOR": 4,
+      "SIEGETANKSIEGED": 8,
+      "MARAUDER": 9,
+      "HELLION": 2,
+      "VIKINGFIGHTER": 4,
+      "THOR": 1,
+      "GHOST": 1,
+      "REAPER": 2,
+      "BANSHEE": 1
+    },
+    "them_comp": {
+      "MARINE": 60,
+      "MEDIVAC": 15,
+      "MARAUDER": 14,
+      "SIEGETANKSIEGED": 5,
+      "LIBERATOR": 6,
+      "THOR": 1,
+      "GHOST": 1,
+      "VIKINGFIGHTER": 1,
+      "HELLION": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=92  them_total_units=104.",
+    "budget": 10000,
+    "opp_race": "T",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvT_01",
+    "category": "G_growpro_10000_TvT",
+    "us_comp": {
+      "MARINE": 57,
+      "LIBERATOR": 4,
+      "MEDIVAC": 7,
+      "HELLION": 3,
+      "MARAUDER": 14,
+      "SIEGETANKSIEGED": 7,
+      "VIKINGFIGHTER": 6,
+      "CYCLONE": 1
+    },
+    "them_comp": {
+      "MARINE": 69,
+      "SIEGETANKSIEGED": 8,
+      "MEDIVAC": 14,
+      "MARAUDER": 15,
+      "HELLION": 1,
+      "REAPER": 1,
+      "VIKINGFIGHTER": 1,
+      "GHOST": 2,
+      "BANSHEE": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=99  them_total_units=112.",
+    "budget": 10000,
+    "opp_race": "T",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvT_02",
+    "category": "G_growpro_10000_TvT",
+    "us_comp": {
+      "MARINE": 61,
+      "MARAUDER": 19,
+      "VIKINGFIGHTER": 2,
+      "HELLION": 1,
+      "LIBERATOR": 2,
+      "MEDIVAC": 13,
+      "GHOST": 3,
+      "SIEGETANKSIEGED": 6
+    },
+    "them_comp": {
+      "MARINE": 59,
+      "VIKINGFIGHTER": 5,
+      "SIEGETANKSIEGED": 8,
+      "LIBERATOR": 3,
+      "MARAUDER": 11,
+      "MEDIVAC": 14,
+      "CYCLONE": 1,
+      "REAPER": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=107  them_total_units=102.",
+    "budget": 10000,
+    "opp_race": "T",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvZ_00",
+    "category": "G_growpro_10000_TvZ",
+    "us_comp": {
+      "MEDIVAC": 11,
+      "GHOST": 2,
+      "HELLION": 2,
+      "MARINE": 60,
+      "SIEGETANKSIEGED": 5,
+      "MARAUDER": 18,
+      "VIKINGFIGHTER": 5,
+      "LIBERATOR": 2,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "ZERGLING": 83,
+      "BANELING": 12,
+      "MUTALISK": 7,
+      "CORRUPTOR": 2,
+      "ROACH": 12,
+      "BROODLORD": 1,
+      "RAVAGER": 3,
+      "QUEEN": 9,
+      "HYDRALISK": 6,
+      "INFESTOR": 3,
+      "LURKERMPBURROWED": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=106  them_total_units=139.",
+    "budget": 10000,
+    "opp_race": "Z",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvZ_01",
+    "category": "G_growpro_10000_TvZ",
+    "us_comp": {
+      "BANSHEE": 1,
+      "MARINE": 64,
+      "MEDIVAC": 10,
+      "MARAUDER": 15,
+      "LIBERATOR": 5,
+      "VIKINGFIGHTER": 4,
+      "SIEGETANKSIEGED": 6
+    },
+    "them_comp": {
+      "ZERGLING": 53,
+      "CORRUPTOR": 1,
+      "QUEEN": 5,
+      "RAVAGER": 5,
+      "ROACH": 9,
+      "MUTALISK": 7,
+      "ULTRALISK": 4,
+      "INFESTOR": 1,
+      "BANELING": 4,
+      "BROODLORD": 3,
+      "HYDRALISK": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=105  them_total_units=93.",
+    "budget": 10000,
+    "opp_race": "Z",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvZ_02",
+    "category": "G_growpro_10000_TvZ",
+    "us_comp": {
+      "LIBERATOR": 6,
+      "SIEGETANKSIEGED": 6,
+      "MARINE": 73,
+      "MARAUDER": 8,
+      "MEDIVAC": 8,
+      "VIKINGFIGHTER": 3,
+      "HELLION": 1,
+      "THOR": 1,
+      "GHOST": 1,
+      "REAPER": 1
+    },
+    "them_comp": {
+      "CORRUPTOR": 4,
+      "RAVAGER": 3,
+      "BANELING": 11,
+      "ZERGLING": 48,
+      "QUEEN": 16,
+      "MUTALISK": 8,
+      "INFESTOR": 1,
+      "HYDRALISK": 4,
+      "ROACH": 8,
+      "BROODLORD": 1,
+      "ULTRALISK": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=108  them_total_units=105.",
+    "budget": 10000,
+    "opp_race": "Z",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvP_00",
+    "category": "G_growpro_10000_TvP",
+    "us_comp": {
+      "MEDIVAC": 9,
+      "GHOST": 2,
+      "MARINE": 66,
+      "MARAUDER": 11,
+      "LIBERATOR": 7,
+      "BATTLECRUISER": 1,
+      "SIEGETANKSIEGED": 4,
+      "CYCLONE": 1,
+      "HELLION": 2,
+      "VIKINGFIGHTER": 1
+    },
+    "them_comp": {
+      "ADEPT": 31,
+      "STALKER": 10,
+      "HIGHTEMPLAR": 4,
+      "ZEALOT": 3,
+      "DISRUPTOR": 2,
+      "PHOENIX": 4,
+      "SENTRY": 1,
+      "IMMORTAL": 3
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=104  them_total_units=58.",
+    "budget": 10000,
+    "opp_race": "P",
+    "seed_k": 0,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvP_01",
+    "category": "G_growpro_10000_TvP",
+    "us_comp": {
+      "MARINE": 57,
+      "MEDIVAC": 9,
+      "MARAUDER": 13,
+      "SIEGETANKSIEGED": 7,
+      "LIBERATOR": 5,
+      "HELLION": 2,
+      "VIKINGFIGHTER": 4,
+      "GHOST": 1,
+      "BANSHEE": 1
+    },
+    "them_comp": {
+      "ADEPT": 20,
+      "STALKER": 16,
+      "SENTRY": 5,
+      "DISRUPTOR": 1,
+      "PHOENIX": 6,
+      "HIGHTEMPLAR": 4,
+      "IMMORTAL": 2,
+      "ARCHON": 1,
+      "ZEALOT": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=99  them_total_units=56.",
+    "budget": 10000,
+    "opp_race": "P",
+    "seed_k": 1,
+    "sampled_from": "pro"
+  },
+  {
+    "id": "growpro_10000_TvP_02",
+    "category": "G_growpro_10000_TvP",
+    "us_comp": {
+      "MARINE": 59,
+      "MARAUDER": 11,
+      "THOR": 2,
+      "MEDIVAC": 10,
+      "LIBERATOR": 4,
+      "SIEGETANKSIEGED": 4,
+      "VIKINGFIGHTER": 6,
+      "REAPER": 1,
+      "BANSHEE": 1
+    },
+    "them_comp": {
+      "STALKER": 12,
+      "ADEPT": 14,
+      "COLOSSUS": 4,
+      "PHOENIX": 3,
+      "ARCHON": 1,
+      "ZEALOT": 4,
+      "TEMPEST": 3,
+      "HIGHTEMPLAR": 2,
+      "SENTRY": 1
+    },
+    "expected_action": "ATTACK",
+    "expected_outcome": "DRAW",
+    "notes": "Fair fight at budget=10000, sampled_from=pro. us_total_units=98  them_total_units=44.",
+    "budget": 10000,
+    "opp_race": "P",
+    "seed_k": 2,
+    "sampled_from": "pro"
+  }
+]

@@ -48,6 +48,9 @@ from .scouting import ScoutingTracker
 from .smpc_dispatcher import SMPCDispatcher
 from .micro_dispatcher import MicroDispatcher
 from .battle_tracker import BattleTracker
+from .geometry import Geometry
+from .strategic_intent import (StrategyLayer, INTENT_ATTACK_PATH,
+                                INTENT_PLACE_BUNKER)
 from . import oracle, scenario_dump
 
 
@@ -101,6 +104,21 @@ class MacroBot(BotAI):
         # → ClassifierResult.
         self.classification_history: Dict[int, object] = {}
         self.policy = MacroPolicy()
+        self.strategy = StrategyLayer()
+        # geometry is constructed lazily in on_step — needs the BotAI
+        # to be fully initialized (specifically self.main_base_ramp,
+        # which requires the game to have started).
+        self.geometry: Optional[Geometry] = None
+        # Spatial decision log — read by replay_map_dump on game end
+        # so we can render a PNG showing what the bot *planned* to do
+        # geographically. Bunker tile, wall slots used, and a sampled
+        # history of (raw_target, A*-rerouted, vision-clamped) attack
+        # waypoints. Capped to keep memory bounded for long games.
+        self._geom_log = {
+            "bunker_pos": None,
+            "wall_slots": [],
+            "attack_waypoints": [],
+        }
         self.dispatcher = SMPCDispatcher()
         self.micro = MicroDispatcher()
         self.battle_tracker = None  # constructed lazily in on_step (needs game_log)
@@ -182,6 +200,11 @@ class MacroBot(BotAI):
                     env_overrides=env_overrides,
                 )
 
+        # Lazy Geometry init — main_base_ramp is None until the game has
+        # started so we can't construct it in __init__.
+        if self.geometry is None:
+            self.geometry = Geometry(self)
+
         # Layer 1: Scouting (legacy heuristic tracker)
         self.scouting.update(self)
 
@@ -198,6 +221,18 @@ class MacroBot(BotAI):
         # Layer 1: Strategic phase
         phase = self.policy.step(self, self.scouting)
 
+        # Strategic intents — emits geographic asks the Tactical layer
+        # (Geometry) consumes. For v1 most logic still keys off `phase`
+        # directly; intents drive what they currently can drive (bunker
+        # placement, vision-gated attack) and serve as the seam for
+        # future strategic decisions (wall_natural, deny_high_ground,
+        # secure_third) without rewriting policy / LP / execution.
+        try:
+            self.strategy.step(self, phase, self.scouting)
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] strategy.step raised {e}")
+
         # Universals (depots lower, OC upgrade, MULE drops, depot trigger)
         await self._universals()
         # Static defense (Bunker at natural) — outside the LP because
@@ -205,6 +240,10 @@ class MacroBot(BotAI):
         # the still-trickle Hard losses where the home base gets overrun
         # before army rebuild completes.
         await self._build_static_defense(phase)
+        # Wall the natural — depots + middle barracks at the canonical
+        # MDRamp slots. Hard losses like g019 had 21 → 0 SCVs through
+        # an open natural choke; this closes that corridor.
+        await self._build_natural_wall()
         # Macro-strategy fixes from hand-watched replay analysis: force
         # 2nd CC if stuck on one base; build EngineeringBay + Armory +
         # upgrades; rebalance workers across CCs.
@@ -276,18 +315,44 @@ class MacroBot(BotAI):
         # symbolic-log analysis: losses had 77.7% of engagements with
         # us ≤ 3 units; wins had 1.8%.
         REGROUP_FRACTION = float(os.environ.get("W_REGROUP_FRACTION", "0.4"))
+        # Attack discipline (Nov 2026 diagnosis: 72% of losses had an
+        # away battle against a visibly larger army, and a called-off
+        # attack only stopped NEW units leaving — the ones already on
+        # attack-move walked on and died in threes and fours).
+        #   * call the attack off once the army is under
+        #     W_RECALL_FRACTION (0.5) of the size it launched with,
+        #   * actually recall every unit, and
+        #   * ask for a larger army (x W_RECALL_GROW, 1.2) next time.
+        # W_ATTACK_DISCIPLINE_DISABLE=1 restores the old rule.
+        discipline = os.environ.get("W_ATTACK_DISCIPLINE_DISABLE", "0") != "1"
+        regroup_below = phase.attack_unit_count * REGROUP_FRACTION
+        launch_size = getattr(self, "_attack_launch_size", 0)
+        if discipline:
+            regroup_below = max(regroup_below, launch_size * float(
+                os.environ.get("W_RECALL_FRACTION", "0.5")))
         if (self.attack_launched
-                and my_army.amount < phase.attack_unit_count * REGROUP_FRACTION):
+                and my_army.amount < regroup_below):
             self.attack_launched = False
             print(f"[MACRO] REGROUP at t={self.time:.0f}s with "
                   f"{my_army.amount} army units "
                   f"(need {phase.attack_unit_count} to re-attack)")
+            if discipline:
+                self._attack_min_count = min(60, int(launch_size * float(
+                    os.environ.get("W_RECALL_GROW", "1.2"))) + 1)
+                for u in my_army:
+                    u.move(self.start_location)
+                if self.game_log is not None:
+                    self.game_log._write({
+                        "kind": "attack_recall", "t": round(float(self.time), 1),
+                        "army": int(my_army.amount), "launched": launch_size,
+                        "next_min": self._attack_min_count})
 
         # Pre-engagement gate: only commit to attack if the Lanchester
         # evaluator says we should. W_LANCHESTER_DISABLE=1 falls back to
         # the linear ratio gate (W_ENGAGE_VALUE_RATIO) for A/B.
         if (not self.attack_launched
-                and my_army.amount >= phase.attack_unit_count):
+                and my_army.amount >= max(phase.attack_unit_count,
+                                          getattr(self, "_attack_min_count", 0))):
             if os.environ.get("W_LANCHESTER_DISABLE", "0") == "1":
                 # Legacy linear gate
                 ENGAGE_VALUE_RATIO = float(
@@ -305,8 +370,23 @@ class MacroBot(BotAI):
                 from . import micro_eval
                 ev = micro_eval.evaluate_with_observation(
                     my_army, self.observation_log)
-                if ev.is_engage():
+                # Assaulting a defended base needs a margin, and the
+                # enemy estimate is whatever scouts happened to see, so
+                # it runs low. Require W_ATTACK_RATIO (2.0) in Lanchester
+                # strength unless we are close to maxed out.
+                need = (float(os.environ.get("W_ATTACK_RATIO", "2.0"))
+                        if discipline and self.supply_used < 180 else 0.0)
+                if ev.is_engage() and ev.ratio >= need:
                     self.attack_launched = True
+                    self._attack_launch_size = int(my_army.amount)
+                    if self.game_log is not None:
+                        self.game_log._write({
+                            "kind": "attack_launch",
+                            "t": round(float(self.time), 1),
+                            "army": int(my_army.amount),
+                            "ratio": round(float(ev.ratio), 2),
+                            "us": round(float(ev.strength_us)),
+                            "them": round(float(ev.strength_them))})
                     print(f"[MACRO] ATTACK ({ev.verdict}) at t={self.time:.0f}s "
                           f"army={my_army.amount} ratio={ev.ratio:.2f} "
                           f"win_p={ev.win_prob:.2f} "
@@ -328,15 +408,66 @@ class MacroBot(BotAI):
                 print(f"[MACRO] SMPC dispatch raised {e}")
 
         if self.attack_launched and my_army.exists:
-            tgt = self._current_attack_target()
+            raw_tgt = self._current_attack_target()
+            # Two-stage attack target rewriting:
+            #  1. MapAnalyzer A* with influence — picks a path that
+            #     skirts visible enemy units instead of cutting through
+            #     their fire arcs. Returns next waypoint along the
+            #     path (~12 tiles ahead) so the army advances in chunks
+            #     and the path replans each step.
+            #  2. edge_of_vision_toward — clamps the waypoint back to
+            #     the edge of currently-visible territory so the army
+            #     never marches blindly past a fog boundary.
+            tgt = raw_tgt
+            safe_wp = None
+            # Default OFF: the v3 PNG diagnostic showed both A* and
+            # vision-edge clamp the army to a near-target (~5-15 tiles
+            # ahead) so it never reaches the enemy main. SC2's native
+            # attack-move pathing carries marines all the way to the
+            # raw target — we shouldn't override that without a per-
+            # unit "stop walking into invisible fire" micro behavior,
+            # which is a different problem. Opt-in via env vars.
+            if (self.geometry is not None
+                    and os.environ.get("W_VISION_GATE_ENABLE", "0") == "1"):
+                centroid = my_army.center
+                if os.environ.get("W_ASTAR_ENABLE", "0") == "1":
+                    safe_wp = self.geometry.safe_path_waypoint(
+                        centroid, raw_tgt, step=12)
+                    if safe_wp is not None:
+                        tgt = safe_wp
+                tgt = self.geometry.edge_of_vision_toward(tgt, centroid)
+            # Sample attack waypoints every ~30 game-seconds for the
+            # replay PNG (uncapped lists blow memory in long games).
+            wps = self._geom_log["attack_waypoints"]
+            if not wps or self.time - wps[-1]["t"] > 30.0:
+                wps.append({
+                    "t": float(self.time),
+                    "centroid": (float(my_army.center.x),
+                                  float(my_army.center.y)),
+                    "raw": (float(raw_tgt.x), float(raw_tgt.y)),
+                    "safe": (float(safe_wp.x), float(safe_wp.y))
+                              if safe_wp is not None else None,
+                    "tgt": (float(tgt.x), float(tgt.y)),
+                })
+                if len(wps) > 60:
+                    # Keep first/last; drop the middle of the oldest
+                    # half so we never grow without bound.
+                    self._geom_log["attack_waypoints"] = (
+                        wps[:1] + wps[-50:])
             # M0/M1/M3 micro layer — runs before fallback attack-move.
             # Returns set of unit tags it took control of so we don't
             # double-issue commands. W_MICRO_DISABLE=1 reverts to the
             # previous select-and-a-move behavior.
             micro_acted_tags: set = set()
+            guard_tags = self._cliff_guard(my_army)
             try:
-                micro_acted_tags = self.micro.step(
-                    self, my_army, tgt, skip_tags=smpc_acted_tags)
+                if guard_tags is None:
+                    micro_acted_tags = self.micro.step(
+                        self, my_army, tgt, skip_tags=smpc_acted_tags)
+                else:
+                    # Guard took the whole army this step (pull-out or
+                    # ramp charge); nothing else may re-command it.
+                    micro_acted_tags = set(my_army.tags)
             except Exception as e:
                 if iteration % 200 == 0:
                     print(f"[MACRO] micro dispatch raised {e}")
@@ -356,20 +487,101 @@ class MacroBot(BotAI):
             # near our base, attack-move the closest defender at it.
             # Replay observation: enemy scouts walked into our base
             # while idle marines did nothing.
-            home_threat = self._closest_enemy_near_home(radius=30.0)
-            if home_threat is not None:
-                for u in my_army.idle:
+            # Simple64 mains are only ~45 apart, so "within 30 of a
+            # townhall" reached the enemy's ramp. v18 logs: the remaining
+            # unlaunched wipes were all 26-39 from home.
+            def_r = float(os.environ.get("W_DEFENSE_RADIUS", "24"))
+            home_threat = self._closest_enemy_near_home(radius=def_r)
+            # Defence leash (Nov 2026 diagnosis: 26 of 28 army wipes in
+            # losses happened with NO attack launched — the defence
+            # branch handed the army to SMPC, whose ATTACK aims at the
+            # centroid of every visible enemy, so chasing one scout
+            # walked 15 units to the foot of the enemy's cliff).
+            # Defence now only reacts to enemies near our bases, and any
+            # unit beyond W_DEFENSE_LEASH (25) of every townhall is
+            # called back. W_DEFENSE_LEASH=0 restores the old behaviour.
+            leash = float(os.environ.get("W_DEFENSE_LEASH", "30"))
+            leashed_tags: set = set()
+            near_enemies = None
+            if leash > 0:
+                anchors = [th.position for th in self.townhalls] or [
+                    self.start_location]
+                near_enemies = self.enemy_units.filter(
+                    lambda e: min(e.distance_to(a) for a in anchors) < def_r + 3.0)
+                for u in my_army:
+                    if min(u.distance_to(a) for a in anchors) > leash:
+                        # attack-move, so a unit coming back still
+                        # shoots what it meets (move = hold fire).
+                        u.attack(self.start_location)
+                        leashed_tags.add(u.tag)
+                if leashed_tags:
+                    my_army = my_army.tags_not_in(leashed_tags)
+            if not my_army.exists:
+                pass
+            elif (home_threat is not None and os.environ.get(
+                    "W_DEFENSE_SIMPLE", "1") == "1"):
+                # First-wave fix (Nov 2026, 88 games): the enemy's first
+                # wave is ~12 units at ~6:10. In losses only ~23% of our
+                # units were firing during it: SMPC chose KITE / RETREAT
+                # at home (one game kited for 120 s without shooting),
+                # or claimed nothing and left units walking to the rally
+                # on a move order. At home there is nowhere to retreat
+                # to, so: every unit attack-moves at the nearest threat.
+                # Re-issued once a second, and at once for idle units.
+                # W_DEFENSE_SIMPLE=0 restores the SMPC defence.
+                now = float(self.time)
+                due = now - getattr(self, "_def_last_cmd_t", -1e9) >= 1.0
+                if due:
+                    self._def_last_cmd_t = now
+                tpos = home_threat.position
+                for u in my_army:
                     if u.tag in smpc_acted_tags:
+                        continue
+                    if due or u.is_idle:
+                        u.attack(tpos)
+            elif home_threat is not None:
+                # SMPC also runs in defense — without this, SMPC only
+                # fires when attack_launched=True (offensive push),
+                # and Hard AI rushes happen in the defensive phase
+                # leaving the bot with the per-unit-trickle fallback.
+                # The dispatcher's micro.step() picks ATTACK and
+                # commands ALL units to engage the threat centroid
+                # via SMPC's attack-move-to-enemy-centroid action.
+                defense_acted: set = set()
+                try:
+                    defense_acted = self.micro.step(
+                        self, my_army, home_threat,
+                        skip_tags=smpc_acted_tags,
+                        enemy_units=near_enemies)
+                except Exception as e:
+                    if iteration % 200 == 0:
+                        print(f"[MACRO] defense micro raised {e}")
+                skip = smpc_acted_tags | defense_acted
+                # Fallback: idle units that SMPC didn't claim attack
+                # the closest threat (covers the case when SMPC is
+                # disabled, no enemies in vision, or returns empty).
+                for u in my_army.idle:
+                    if u.tag in skip:
                         continue
                     u.attack(home_threat)
             else:
                 # Regrouping — rally idle units to home so they don't
-                # auto-mine or wander.
+                # auto-mine or wander. Tried rally-to-ramp-top as a
+                # forward defensive position; regressed (3/22 → 9/22)
+                # because it made the bot too passive (sat at ramp,
+                # never attacked out). Reverting to start_location.
                 rally = self.start_location
                 for u in my_army.idle:
                     if u.tag in smpc_acted_tags:
                         continue
                     u.move(rally)
+
+        # Bunker garrison — load idle marines into ready bunkers.
+        try:
+            self._garrison_bunkers()
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] bunker garrison raised {e}")
 
         # Banshee harass dispatch
         for hu in self.units(UnitTypeId.BANSHEE):
@@ -712,6 +924,26 @@ class MacroBot(BotAI):
     def _is_rush_threat(self) -> bool:
         return bool(self._rush_signals()["verdict"])
 
+    def _defensive_rally_point(self):
+        """Return the position our defending army should rally to. For
+        Terran on standard maps this is the top of the main base ramp:
+        forward-positioned (vision down the ramp), choke advantage,
+        and units there can intercept rushes before they reach
+        production buildings.
+
+        Falls back to start_location if main_base_ramp isn't available
+        (some maps have flat starts).
+        """
+        try:
+            ramp = self.main_base_ramp
+            if ramp is not None:
+                top = getattr(ramp, "top_center", None)
+                if top is not None:
+                    return top
+        except Exception:
+            pass
+        return self.start_location
+
     def _closest_enemy_near_home(self, radius: float = 30.0):
         """Return the closest enemy unit (any kind: scout, combat, etc.)
         within `radius` of any of our townhalls, or None.
@@ -745,6 +977,48 @@ class MacroBot(BotAI):
             return best
         except Exception:
             return None
+
+    def _scv_emergency_defense(self) -> set:
+        """Pull SCVs to defend when 3+ enemy combat units harass a
+        townhall. v3 g007 had a 22 → 1 SCV death spiral over 3 min
+        while the bot kept mining; same pattern in g014. Tracks which
+        SCVs were pulled so they don't get unilaterally re-tasked.
+        Disable with W_SCV_DEFEND_DISABLE=1."""
+        if os.environ.get("W_SCV_DEFEND_DISABLE", "0") == "1":
+            return set()
+        pulled: set = set()
+        if not self.townhalls.exists or not self.workers.exists:
+            return pulled
+        # Anything other than combat units shouldn't trigger an SCV
+        # pull (an Overlord overhead doesn't justify abandoning mining).
+        non_combat = {UnitTypeId.SCV, UnitTypeId.PROBE, UnitTypeId.DRONE,
+                       UnitTypeId.OVERLORD, UnitTypeId.OVERSEER,
+                       UnitTypeId.OBSERVER, UnitTypeId.MULE,
+                       UnitTypeId.LARVA, UnitTypeId.EGG}
+        threshold_n = int(os.environ.get("W_SCV_DEFEND_N", "3"))
+        threshold_r = float(os.environ.get("W_SCV_DEFEND_R", "12.0"))
+        n_pull = int(os.environ.get("W_SCV_DEFEND_PULL", "6"))
+        for th in self.townhalls:
+            threats = [u for u in self.enemy_units
+                        if u.type_id not in non_combat
+                        and not (u.is_flying and not u.can_attack)
+                        and u.distance_to(th.position) <= threshold_r]
+            if len(threats) < threshold_n:
+                continue
+            closest = min(threats,
+                           key=lambda e: e.distance_to(th.position))
+            try:
+                ordered = self.workers.sorted(
+                    lambda w: w.distance_to(th.position))
+            except Exception:
+                continue
+            for w in ordered[:n_pull]:
+                try:
+                    w.attack(closest.position)
+                    pulled.add(w.tag)
+                except Exception:
+                    pass
+        return pulled
 
     async def _build_expansion(self):
         """Force 2nd Command Center after a time threshold if still
@@ -820,6 +1094,12 @@ class MacroBot(BotAI):
         if self.time < float(os.environ.get("W_EBAY_T", "180")):
             return
         if not self.structures(UnitTypeId.BARRACKS).ready.exists:
+            return
+        # Upgrades wait for the second base (see _cap_production): on one
+        # base the 275+ minerals are worth more as units or the CC.
+        if (os.environ.get("W_PROD_CAP_DISABLE", "0") != "1"
+                and self.townhalls.amount < 2
+                and not self.structures(UnitTypeId.ENGINEERINGBAY).exists):
             return
         # 1) Build EngBay (requires Barracks)
         n_ebay_total = (self.structures(UnitTypeId.ENGINEERINGBAY).amount
@@ -976,10 +1256,10 @@ class MacroBot(BotAI):
             return
         if not self.structures(UnitTypeId.BARRACKS).ready.exists:
             return
-        # Default 0 — bunker construction without garrison logic was a
-        # net regression at Hard (Hard-3 0% vs Hard-2 20%). Set to 1 via
-        # env var to re-enable when garrison logic is added.
-        target_bunkers = int(os.environ.get("W_BUNKER_COUNT", "0"))
+        # Re-enabled (default 1) now that _garrison_bunkers loads marines.
+        # Earlier comment (Hard-3 0% vs Hard-2 20%): the regression was
+        # because the bunker stood empty as a free-target for the enemy.
+        target_bunkers = int(os.environ.get("W_BUNKER_COUNT", "1"))
         if target_bunkers <= 0:
             return
         n_bunker = self.structures(UnitTypeId.BUNKER).amount
@@ -988,30 +1268,129 @@ class MacroBot(BotAI):
             return
         if not self.can_afford(UnitTypeId.BUNKER):
             return
-        # Place near the natural — sort our townhalls and pick the one
-        # furthest from the start (i.e., the natural). Fall back to the
-        # main if no natural yet.
-        ths = list(self.townhalls)
-        if len(ths) >= 2:
-            ths.sort(key=lambda th: th.position.distance_to(
-                self.start_location))
-            anchor = ths[1].position
-        elif ths:
-            anchor = ths[0].position
-        else:
+        # Geography-aware bunker placement: at the natural's choke
+        # (or main ramp if pre-natural). Replaces the previous blind
+        # `anchor.towards(enemy_start_locations[0], 6)` which g017
+        # showed lands the bunker in a useless corner on Simple64.
+        if self.geometry is None:
             return
-        # Push the bunker 6u toward the enemy (covers the natural ramp
-        # for most maps).
-        try:
-            target_pos = anchor.towards(
-                self.enemy_start_locations[0], 6)
-        except Exception:
-            target_pos = anchor
+        target_pos = self.geometry.bunker_placement()
+        if target_pos is None:
+            return
+        # Record the chosen tile for the replay PNG even if the build
+        # subsequently fails (placement decision is what we want to
+        # see when watching the replay).
+        self._geom_log["bunker_pos"] = (
+            float(target_pos.x), float(target_pos.y))
         try:
             await self.build(UnitTypeId.BUNKER, near=target_pos)
         except Exception as e:
             print(f"[MACRO] static-defense build failed: "
                   f"{type(e).__name__}: {e}")
+
+    async def _build_natural_wall(self):
+        """Place 2 supply depots + 1 barracks at the natural's choke
+        ramp slots, closing the worker-harass corridor that drove v3
+        LOSSes (g019 lost 21 SCVs in 30s through an open natural).
+        Slots come from MapAnalyzer's MDRamp.corner_walloff and
+        middle_walloff_depot — the canonical Terran wall positions.
+        Skips slots that already have a structure within 2u, so the
+        method is idempotent. Disabled by W_WALL_NATURAL_DISABLE=1."""
+        if os.environ.get("W_WALL_NATURAL_DISABLE", "0") == "1":
+            return
+        if self.geometry is None:
+            return
+        # Need at least the natural CC down (or being built) — no point
+        # walling a base that doesn't exist yet.
+        if (self.townhalls.amount + self.already_pending(
+                UnitTypeId.COMMANDCENTER)) < 2:
+            return
+        # Don't lay wall in the very first 60 game-seconds; the natural
+        # CC SCV needs to be in place first.
+        if self.time < 90.0:
+            return
+        slots = self.geometry.natural_wall_slots()
+        depot_slots: list = slots.get("depots") or []
+        rax_slot = slots.get("barracks")
+        if not depot_slots and rax_slot is None:
+            return
+        # Record the slot set once for the replay PNG (idempotent).
+        if not self._geom_log["wall_slots"] and (depot_slots or rax_slot):
+            wl = [(float(p.x), float(p.y), "depot") for p in depot_slots]
+            if rax_slot is not None:
+                wl.append((float(rax_slot.x), float(rax_slot.y), "rax"))
+            self._geom_log["wall_slots"] = wl
+
+        def _slot_blocked(p: Point2) -> bool:
+            # Already-placed structure within 2u or pending build there.
+            for s in self.structures:
+                try:
+                    if s.position.distance_to(p) <= 2.0:
+                        return True
+                except Exception:
+                    continue
+            for w in self.workers:
+                # An SCV currently constructing at this exact tile means
+                # a build order is already in flight — don't double up.
+                if (w.is_constructing_scv
+                        and w.position.distance_to(p) <= 2.5):
+                    return True
+            return False
+
+        # Depots first (cheaper, faster build, plug the gaps).
+        for slot in depot_slots:
+            if _slot_blocked(slot):
+                continue
+            if not self.can_afford(UnitTypeId.SUPPLYDEPOT):
+                return
+            try:
+                ok = await self.build(UnitTypeId.SUPPLYDEPOT, near=slot)
+                if ok:
+                    return  # one wall slot per call — avoid spam
+            except Exception:
+                continue
+        # Then the barracks middle slot. Don't build a second rax just
+        # for walling — only fill the slot if we'd be building a rax
+        # anyway (LP recommended one) AND no rax is in flight.
+        if (rax_slot is not None
+                and not _slot_blocked(rax_slot)
+                and self.lp_decision is not None
+                and UnitTypeId.BARRACKS in (
+                    self.lp_decision.build_structures or [])
+                and self.already_pending(UnitTypeId.BARRACKS) == 0
+                and self.can_afford(UnitTypeId.BARRACKS)):
+            try:
+                await self.build(UnitTypeId.BARRACKS, near=rax_slot)
+            except Exception:
+                pass
+
+    def _garrison_bunkers(self) -> set:
+        """Load up to 4 idle marines into each ready bunker. Pairs
+        with W_BUNKER_COUNT=1 — without garrison the bunker is
+        useless. Returns set of marine tags being garrisoned so the
+        caller can skip re-issuing other commands to them."""
+        if os.environ.get("W_GARRISON_DISABLE", "0") == "1":
+            return set()
+        garrisoned: set = set()
+        for b in self.structures(UnitTypeId.BUNKER).ready:
+            cargo = getattr(b, "cargo_left", 0)
+            if cargo <= 0:
+                continue
+            # Pull idle marines within 25u of the bunker.
+            try:
+                pool = self.units(UnitTypeId.MARINE).filter(
+                    lambda u: u.is_idle
+                              and u.distance_to(b.position) <= 25.0)
+                pool = pool.sorted(lambda u: u.distance_to(b.position))
+            except Exception:
+                continue
+            for u in pool[:cargo]:
+                try:
+                    u.smart(b)
+                    garrisoned.add(u.tag)
+                except Exception:
+                    pass
+        return garrisoned
 
     async def _universals(self):
         for d in self.structures(UnitTypeId.SUPPLYDEPOT).ready:
@@ -1088,6 +1467,34 @@ class MacroBot(BotAI):
             },
         )
 
+    def _scaled_target(self, target: Dict) -> Dict:
+        """Max-out fix: phase / race-plan compositions are fixed counts
+        (32-42 units), and the LP caps training at target minus owned, so
+        once the count was met the bot stopped making army for the rest
+        of the game (127/157 supply, 9000 minerals banked, 84 production
+        buildings). Treat the composition as a RATIO instead: when we own
+        most of it, scale every entry up so there is always more to
+        build, keeping the mix. Supply (200) is the only ceiling.
+        W_ARMY_SCALE_DISABLE=1 restores fixed counts."""
+        if os.environ.get("W_ARMY_SCALE_DISABLE", "0") == "1":
+            return target
+        total = sum(target.values())
+        if total <= 0:
+            return target
+        owned = 0
+        for u in target:
+            try:
+                owned += self.units(u).amount + self.already_pending(u)
+            except Exception:
+                pass
+        if owned < 0.75 * total:
+            return target
+        # Keep the target ~1/3 ahead of what we own.
+        k = (owned / total) * 1.35 + 0.1
+        if k <= 1.0:
+            return target
+        return {u: int(-(-v * k // 1)) for u, v in target.items()}
+
     async def _solve_and_apply_lp(self, phase: Phase):
         state = self._state_snapshot()
         # Race-aware build plan. The plan provides target_composition,
@@ -1099,6 +1506,7 @@ class MacroBot(BotAI):
                    else dict(phase.target_composition))
         weights = (plan.unit_weights if plan
                     else dict(phase.unit_weights))
+        target = self._scaled_target(dict(target))
         # Track plan changes for the symbolic log
         if plan is not None and getattr(self, "_active_plan_name", None) != plan.name:
             self._active_plan_name = plan.name
@@ -1169,12 +1577,59 @@ class MacroBot(BotAI):
                 self._lp_rush_filter_logged = True
                 print(f"[MACRO] LP-RUSH-FILTER at t={self.time:.0f}s "
                       f"removed CC from build queue")
+        build_structs = self._cap_production(build_structs)
         ordered = sorted(build_structs,
                          key=lambda s: -priority.get(s, 0))
         for s in ordered:
             await self._build_structure(s)
         for a in self.lp_decision.build_addons:
             self._build_addon(a)
+
+    def _cap_production(self, build_structs):
+        """Don't build more production than the income can run.
+
+        Diagnosis (Nov 2026, 88 games): by 6:00 the median game had 5
+        barracks + factory + starport + ebay + armory on ONE base with 23
+        workers, a bank near zero and an army stuck at ~10. The money
+        went into buildings that then sat idle, instead of units, workers
+        and a second base.
+
+        Cap: W_PROD_PER_BASE_1 production buildings (rax+factory+starport,
+        default 4) on one base, plus W_PROD_PER_BASE (default 3) for each
+        further base. Engineering bay / armory wait for the second base.
+        W_PROD_CAP_DISABLE=1 turns this off.
+        """
+        if os.environ.get("W_PROD_CAP_DISABLE", "0") == "1":
+            return build_structs
+        try:
+            prod_types = (UnitTypeId.BARRACKS, UnitTypeId.FACTORY,
+                          UnitTypeId.STARPORT)
+            n_prod = 0
+            for pt in prod_types:
+                n_prod += (self.structures(pt).amount
+                           + self.already_pending(pt))
+            # flying / lifted variants are rare here; ignore them
+            n_cc = self.townhalls.ready.amount
+            first = int(os.environ.get("W_PROD_PER_BASE_1", "4"))
+            more = int(os.environ.get("W_PROD_PER_BASE", "3"))
+            cap = first + more * max(0, n_cc - 1)
+            out = []
+            for s in build_structs:
+                if s in prod_types:
+                    # Always allow the first of each kind (tech path).
+                    have = (self.structures(s).amount
+                            + self.already_pending(s))
+                    if n_prod >= cap and have >= 1:
+                        continue
+                    n_prod += 1
+                elif s in (UnitTypeId.ENGINEERINGBAY, UnitTypeId.ARMORY):
+                    if n_cc < 2:
+                        continue
+                out.append(s)
+            return out
+        except Exception as e:
+            print(f"[MACRO] production cap raised {e}")
+            return build_structs
 
     def _struct_priority(self, state: EconomyState, phase: Phase) -> Dict[UnitTypeId, float]:
         """Per-call build priority. Critical bottlenecks (zero rax,
@@ -1234,10 +1689,25 @@ class MacroBot(BotAI):
             except Exception as e:
                 print(f"[MACRO_DBG] CC expansion raised: {e}")
             return
+        # Geography-aware placement: ask Geometry for a valid tile via
+        # find_placement, which respects terrain/cliff/footprint. The
+        # previous `cc.position.towards(map_center, 6)` produced
+        # off-platform Starports (g017) and randomly-located Barracks.
+        # addon_place=True for production structures so they don't
+        # block their own future Tech Lab / Reactor placement.
         cc = self.townhalls.first
         anchor = cc.position.towards(self.game_info.map_center, 6)
+        addon_needed = s in (UnitTypeId.BARRACKS, UnitTypeId.FACTORY,
+                              UnitTypeId.STARPORT)
+        target = None
+        if (self.geometry is not None and os.environ.get(
+                "W_FIND_PLACEMENT_DISABLE", "0") != "1"):
+            target = await self.geometry.structure_placement(
+                s, anchor=anchor, max_distance=20, addon=addon_needed)
+        if target is None:
+            target = anchor
         try:
-            await self.build(s, near=anchor)
+            await self.build(s, near=target)
         except Exception:
             pass
 
@@ -1286,17 +1756,21 @@ class MacroBot(BotAI):
         marauder_target = plan.train.get(UnitTypeId.MARAUDER, 0)
         marine_pending = self.already_pending(UnitTypeId.MARINE)
         marauder_pending = self.already_pending(UnitTypeId.MARAUDER)
+        ordered_tags = set()
         for rax in self.structures(UnitTypeId.BARRACKS).ready.idle:
             if rax.has_techlab and marauder_pending < marauder_target:
                 if (self.can_afford(UnitTypeId.MARAUDER)
                         and self.supply_left >= 2):
                     rax.train(UnitTypeId.MARAUDER)
                     marauder_pending += 1
+                    ordered_tags.add(rax.tag)
             elif marine_pending < marine_target:
                 if (self.can_afford(UnitTypeId.MARINE)
                         and self.supply_left >= 1):
                     rax.train(UnitTypeId.MARINE)
                     marine_pending += 1
+                    ordered_tags.add(rax.tag)
+        self._spend_idle(ordered_tags, worker_cap)
 
         # Air units from starport.
         medivac_target = plan.train.get(UnitTypeId.MEDIVAC, 0)
@@ -1342,14 +1816,79 @@ class MacroBot(BotAI):
                     f.train(UnitTypeId.SIEGETANK)
                     siegetank_pending += 1
 
+    def _spend_idle(self, ordered_tags, worker_cap) -> None:
+        """Never leave a barracks or command center idle with money banked.
+
+        Diagnosis (Nov 2026, v15 batches): with the production cap on,
+        the median bank climbed to ~570 minerals by 9:00 while the army
+        stayed at ~12 and workers at ~22. The plan trains `target - owned`
+        of a fixed composition, so once the marine quota is met the
+        non-techlab barracks stop, and marauders trickle out of the one
+        techlab. This pass runs after the plan and puts spare money into
+        marines / marauders / SCVs. W_IDLE_SPEND_DISABLE=1 turns it off;
+        W_IDLE_SPEND_RESERVE (default 150) minerals are left for builds.
+        """
+        if os.environ.get("W_IDLE_SPEND_DISABLE", "0") == "1":
+            return
+        try:
+            reserve = float(os.environ.get("W_IDLE_SPEND_RESERVE", "150"))
+            # SCVs up to saturation of the bases we have (16 + 6 each).
+            want_workers = min(worker_cap, 22 * self.townhalls.ready.amount)
+            n_workers = (self.workers.amount
+                         + self.already_pending(UnitTypeId.SCV))
+            for cc in self.townhalls.ready.idle:
+                if n_workers >= want_workers:
+                    break
+                if cc.tag in ordered_tags or cc.orders:
+                    continue
+                if (self.minerals >= 50 and self.supply_left >= 1
+                        and self.can_afford(UnitTypeId.SCV)):
+                    cc.train(UnitTypeId.SCV)
+                    n_workers += 1
+            for rax in self.structures(UnitTypeId.BARRACKS).ready.idle:
+                if rax.tag in ordered_tags:
+                    continue
+                if self.minerals < reserve + 50:
+                    break
+                if (rax.has_techlab and self.vespene >= 25
+                        and self.minerals >= reserve + 100
+                        and self.supply_left >= 2):
+                    rax.train(UnitTypeId.MARAUDER)
+                elif self.supply_left >= 1:
+                    rax.train(UnitTypeId.MARINE)
+        except Exception as e:
+            print(f"[MACRO] idle spend raised {e}")
+
     # ─── Army definition for engagement logger ────────────────
 
     def _current_attack_target(self) -> Point2:
         # Prefer visible enemy structures; fall back to original
         # spawn location.
         if self.enemy_structures.exists:
+            self._hunt_idx = None
             return self.enemy_structures.closest_to(
                 self.start_location).position
+        # Finish-the-game fix: no enemy structure known. If the army is
+        # already standing on the current target and it is empty, sweep
+        # the expansion locations (nearest to the enemy main first) to
+        # find whatever is left, instead of idling at the dead main
+        # until the game ties. W_HUNT_DISABLE=1 turns this off.
+        if os.environ.get("W_HUNT_DISABLE", "0") != "1":
+            try:
+                army = self._army_units(
+                    PHASES[self.policy.current_phase_name])
+                if army.exists and army.center.distance_to(
+                        self.attack_target) < 6.0:
+                    spots = sorted(
+                        self.expansion_locations_list,
+                        key=lambda p: p.distance_to(
+                            self.enemy_start_locations[0]))
+                    idx = getattr(self, "_hunt_idx", None)
+                    idx = 0 if idx is None else idx + 1
+                    self._hunt_idx = idx
+                    self.attack_target = spots[idx % len(spots)]
+            except Exception:
+                pass
         return self.attack_target
 
     def _army_units(self, phase: Phase):
@@ -1392,6 +1931,107 @@ class MacroBot(BotAI):
         "VIPER": 3, "SWARMHOSTMP": 3, "QUEEN": 2, "OVERSEER": 1,
     }
 
+    def _cliff_guard(self, my_army):
+        """Stop the army dying at the foot of a cliff / ramp.
+
+        Replay + tick logs (Nov 2026): in ~3 of 4 losses the first big
+        loss was the army standing on low ground below the enemy main,
+        shot by units on the plateau it had no vision of, dealing ~zero
+        damage. Attack-move makes that worse: units stop to "fight"
+        where they are hit.
+
+        Trigger: units lost HP this step and the visible enemy combat
+        units near them are mostly on higher ground, or there are none
+        visible at all. Two hits within 2 s arm it.
+
+        Response:
+          * clearly stronger than everything we have seen
+            (value >= W_CLIFF_CHARGE_RATIO x enemy) -> CHARGE: plain
+            move to the enemy main for W_CLIFF_CHARGE_S so the army
+            gets up the ramp and gains vision instead of stalling.
+          * otherwise -> PULL OUT: move home, cancel the attack and
+            require a W_CLIFF_GROW x larger army before the next one.
+
+        Returns None when idle, else the set of tags it commanded.
+        W_CLIFF_GUARD_DISABLE=1 turns it off.
+        """
+        if os.environ.get("W_CLIFF_GUARD_DISABLE", "0") == "1":
+            return None
+        try:
+            t = float(self.time)
+            # An ongoing charge keeps going until it expires or the
+            # army has climbed.
+            charge_until = getattr(self, "_cliff_charge_until", -1.0)
+            top = self.enemy_start_locations[0]
+            top_h = float(self.get_terrain_z_height(top))
+            if t < charge_until:
+                acted = set()
+                for u in my_army:
+                    if float(self.get_terrain_z_height(u.position)) < top_h - 1.0:
+                        u.move(top)
+                    else:
+                        u.attack(top)
+                    acted.add(u.tag)
+                return acted
+
+            prev = getattr(self, "_cliff_hp", {})
+            cur = {u.tag: float(u.health + u.shield) for u in my_army}
+            self._cliff_hp = cur
+            hit = [u for u in my_army
+                   if u.tag in prev and cur[u.tag] < prev[u.tag] - 0.5]
+            if not hit:
+                return None
+            cx = sum(u.position.x for u in hit) / len(hit)
+            cy = sum(u.position.y for u in hit) / len(hit)
+            c = Point2((cx, cy))
+            h = float(self.get_terrain_z_height(c))
+            from . import micro_data as _md
+            near = [e for e in self.enemy_units
+                    if _md.is_combat(e.type_id.name) and e.distance_to(c) < 12.0]
+            high = sum(1 for e in near
+                       if float(self.get_terrain_z_height(e.position)) > h + 1.0)
+            trapped = (not near) or (high * 2 >= len(near))
+            if not trapped:
+                return None
+            last = getattr(self, "_cliff_last_hit_t", -1e9)
+            self._cliff_last_hit_t = t
+            if t - last > 2.0 or t - last <= 0.0:
+                return None          # first hit only arms the guard
+
+            ratio = float(os.environ.get("W_CLIFF_CHARGE_RATIO", "1.5"))
+            ours = self._army_value(my_army)
+            theirs = self._enemy_visible_combat_value()
+            mode = "charge" if ours >= ratio * max(theirs, 1.0) else "pullout"
+            acted = set()
+            if mode == "charge":
+                self._cliff_charge_until = t + float(
+                    os.environ.get("W_CLIFF_CHARGE_S", "10"))
+                for u in my_army:
+                    u.move(top)
+                    acted.add(u.tag)
+            else:
+                grow = float(os.environ.get("W_CLIFF_GROW", "1.4"))
+                self._attack_min_count = min(60, int(my_army.amount * grow) + 1)
+                self.attack_launched = False
+                self._cliff_last_hit_t = -1e9
+                for u in my_army:
+                    u.move(self.start_location)
+                    acted.add(u.tag)
+            print(f"[MACRO] CLIFF_GUARD {mode} at t={t:.0f}s army="
+                  f"{my_army.amount} us={ours:.0f} them={theirs:.0f} "
+                  f"vis={len(near)} high={high} at=({cx:.0f},{cy:.0f})")
+            if self.game_log is not None:
+                self.game_log._write({
+                    "kind": "cliff_guard", "t": round(t, 1), "mode": mode,
+                    "army": int(my_army.amount), "us": round(ours, 1),
+                    "them": round(theirs, 1), "vis": len(near),
+                    "high": high, "xy": [round(cx, 1), round(cy, 1)],
+                    "next_min": getattr(self, "_attack_min_count", 0)})
+            return acted
+        except Exception as e:
+            print(f"[MACRO] cliff guard raised {e}")
+            return None
+
     def _army_value(self, army_units) -> float:
         """Total approximate supply value of our army."""
         v = 0.0
@@ -1416,6 +2056,38 @@ class MacroBot(BotAI):
         of on_step). on_end will still fire so all reports get written.
         """
         if self._resigned:
+            return True
+        # Wall-clock cap: leave the game after W_WALL_LIMIT_S real seconds
+        # (default 300; 0 = no cap) so one stalemate cannot hold up a
+        # batch. Leaving counts as a loss; on_end still writes all logs.
+        try:
+            wall_limit = float(os.environ.get("W_WALL_LIMIT_S", "300"))
+        except ValueError:
+            wall_limit = 300.0
+        if getattr(self, "_wall_t0", None) is None:
+            self._wall_t0 = time.monotonic()
+        try:
+            game_limit = float(os.environ.get("W_GAME_LIMIT_S", "1200"))
+        except ValueError:
+            game_limit = 1200.0
+        if game_limit > 0 and self.time > game_limit:
+            # Same idea in game time (default 20:00, 0 = no cap): an
+            # unfinished game past this point is scored as a loss.
+            print(f"[MACRO] GAME-TIME LIMIT at t={self.time:.0f}s")
+            try:
+                await self.client.leave()
+            except Exception as e:
+                print(f"[MACRO] client.leave() failed: {e}")
+            self._resigned = True
+            return True
+        if wall_limit > 0 and time.monotonic() - self._wall_t0 > wall_limit:
+            print(f"[MACRO] WALL TIMEOUT at t={self.time:.0f}s game time "
+                  f"after {wall_limit:.0f}s wall")
+            try:
+                await self.client.leave()
+            except Exception as e:
+                print(f"[MACRO] client.leave() failed: {e}")
+            self._resigned = True
             return True
         if os.environ.get("W_RESIGN_DISABLE", "0") == "1":
             return False
@@ -1726,6 +2398,20 @@ class MacroBot(BotAI):
               f"n_prod={n_prod} "
               f"scout_done={scout_outcomes} "
               f"scout_pending={scout_pending}")
+
+        # Spatial-decision PNG — what the bot *planned* geographically.
+        # See mining/maps/<run>/<game_id>.png. Best-effort; failure to
+        # render shouldn't block the rest of on_end.
+        try:
+            from .replay_map_dump import dump_for_macro_bot
+            run_name = os.environ.get("RUN_NAME", "").strip()
+            png_path = dump_for_macro_bot(
+                self, run_name=run_name, outcome=outcome)
+            if png_path:
+                print(f"[MACRO] geom_replay_png={png_path}")
+        except Exception as e:
+            print(f"[MACRO] geom replay dump failed: "
+                  f"{type(e).__name__}: {e}")
 
         # Dump the per-battle position snapshots for the post-game
         # report renderer.

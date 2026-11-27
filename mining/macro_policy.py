@@ -176,6 +176,10 @@ PHASES: Dict[str, Phase] = {
         transitions=[
             (_has_scouted_air, "anti_air"),
             (_supply_above(50), "late_bio"),
+            # Fallback: when workers are being harassed faster than replaced,
+            # supply trends DOWN and the supply>50 predicate never fires.
+            # g007/g014 (v3) deadlocked here for 200+ sec until base died.
+            (_time_above(7 * 60), "late_bio"),
         ],
     ),
 

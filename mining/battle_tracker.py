@@ -352,6 +352,8 @@ class BattleTracker:
                             them_spread=self._spread(them_in_eng),
                             micro_phase=phase,
                             primitive_counts=counts,
+                            extra=self._terrain_extra(
+                                bot, us_in_eng, enemy, dmg_to_us),
                         )
                 except Exception as e:
                     print(f"[battle_tracker] tick emit failed: {e}")
@@ -396,6 +398,42 @@ class BattleTracker:
             self._record_snapshot(t, us_in_eng, them_in_eng)
             self._active = None
             self._last_hp_by_tag.clear()
+
+    def _terrain_extra(self, bot, us, enemy, dmg_to_us) -> Dict:
+        """Cliff / fog diagnostics for a battle tick. The roster-based
+        fields above only follow the enemies seen when the battle opened,
+        so they cannot tell 'we lost a fair fight' from 'we were shot
+        from high ground we could not see'. These fields can:
+          us_h      terrain height under our centroid
+          firing    how many of our units have a weapon on cooldown
+          vis       ALL visible enemy combat units within 14 of us
+          vis_high  of those, how many stand on higher ground
+          vis_comp  their composition
+          unseen    we took damage while nobody on our side was firing
+        """
+        try:
+            c = self._centroid(us)
+            if c is None:
+                return {}
+            from sc2.position import Point2
+            cp = Point2(c)
+            us_h = float(bot.get_terrain_z_height(cp))
+            near = [e for e in enemy if e.distance_to(cp) < 14.0]
+            high = 0
+            for e in near:
+                if float(bot.get_terrain_z_height(e.position)) > us_h + 1.0:
+                    high += 1
+            firing = sum(1 for u in us if u.weapon_cooldown > 0)
+            return {
+                "us_h": round(us_h, 1),
+                "firing": firing,
+                "vis": len(near),
+                "vis_high": high,
+                "vis_comp": self._comp(near),
+                "unseen": bool(dmg_to_us > 0 and firing == 0),
+            }
+        except Exception:
+            return {}
 
     # ── snapshot helpers ──────────────────────────────────
 

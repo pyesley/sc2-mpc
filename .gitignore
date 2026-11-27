@@ -52,3 +52,10 @@ mining/scout_mining/*.pkl
 
 # Generated game-time replay artifacts
 mining/replays/
+
+# Per-game diagnostic PNGs and battle narratives (regenerated every run)
+mining/maps/
+mining/narratives/
+
+# Locally compiled MapAnalyzer extension (rebuild: python _build_map_analyzer.py)
+*.so

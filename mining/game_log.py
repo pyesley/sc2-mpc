@@ -312,7 +312,8 @@ class GameLog:
                            them_centroid: Optional[Tuple[float, float]],
                            us_spread: float, them_spread: float,
                            micro_phase: str,
-                           primitive_counts: Optional[Dict[str, int]] = None) -> None:
+                           primitive_counts: Optional[Dict[str, int]] = None,
+                           extra: Optional[Dict[str, Any]] = None) -> None:
         """Periodic snapshot during a battle. Captures HP totals,
         damage flow, positions, and which primitives fired."""
         row: Dict[str, Any] = {
@@ -334,6 +335,8 @@ class GameLog:
             row["us_xy"] = [round(us_centroid[0], 1), round(us_centroid[1], 1)]
         if them_centroid is not None:
             row["them_xy"] = [round(them_centroid[0], 1), round(them_centroid[1], 1)]
+        if extra:
+            row.update(extra)
         if primitive_counts is not None:
             row["prim"] = {k: int(v) for k, v in primitive_counts.items()
                             if v > 0}

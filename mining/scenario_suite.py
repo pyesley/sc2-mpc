@@ -148,6 +148,109 @@ def _action_matches(expected: str, got: str) -> bool:
     return False
 
 
+def _verdict_from_survivors(us_alive: int, them_alive: int) -> str:
+    """Stricter verdict than the suite's TIMEOUT-counts-as-DRAW matcher."""
+    r = us_alive / max(them_alive, 1)
+    if r > 1.5: return "WIN"
+    if r > 0.7: return "DRAW"
+    return "LOSS"
+
+
+def _write_narrative_summary(results: List[Dict], run_name: str) -> None:
+    """Write a top-level _summary.md that lists every scenario, its
+    verdict, the LOSS narratives' file paths, and any deviation flags
+    that fired. Designed for Claude (or human reviewer) to skim and
+    pick which battles to read in detail.
+    """
+    out_dir = os.path.join("mining", "narratives", run_name)
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "_summary.md")
+
+    # Bucket by survivor-ratio verdict
+    from collections import Counter
+    buckets: Dict[str, List[Dict]] = {"WIN": [], "DRAW": [], "LOSS": []}
+    for r in results:
+        v = _verdict_from_survivors(r.get("us_alive", 0),
+                                       r.get("them_alive", 0))
+        buckets[v].append(r)
+
+    n = len(results)
+    score = len(buckets["WIN"]) + 0.5 * len(buckets["DRAW"])
+
+    lines: List[str] = []
+    lines.append(f"# Scenario suite — `{run_name}` narrative summary")
+    lines.append("")
+    lines.append(f"**Score:** {score:.1f}/{n}  "
+                  f"(WIN={len(buckets['WIN'])}  "
+                  f"DRAW={len(buckets['DRAW'])}  "
+                  f"LOSS={len(buckets['LOSS'])})")
+    lines.append("")
+    lines.append("Per-scenario narratives are written to "
+                  f"`mining/narratives/{run_name}/<scenario_id>.md`. "
+                  "Skim the LOSS section below to pick battles for "
+                  "deep review.")
+    lines.append("")
+
+    for v in ("LOSS", "DRAW", "WIN"):
+        if not buckets[v]:
+            continue
+        lines.append(f"## {v} ({len(buckets[v])})")
+        lines.append("")
+        lines.append("| scenario | us / them | ratio | action | file |")
+        lines.append("|---|---|---|---|---|")
+        # Sort losses by worst-ratio-first
+        rs = sorted(buckets[v],
+                      key=(lambda r: r["us_alive"] / max(r["them_alive"], 1))
+                      if v == "LOSS" else
+                      (lambda r: -r["us_alive"] / max(r["them_alive"], 1)))
+        for r in rs:
+            ratio = r["us_alive"] / max(r["them_alive"], 1)
+            sid = r["id"]
+            lines.append(f"| `{sid}` | {r['us_alive']}v{r['them_alive']} "
+                          f"| {ratio:.2f} | {r['action_chosen']} "
+                          f"| [{sid}.md]({sid}.md) |")
+        lines.append("")
+
+    try:
+        with open(out_path, "w") as fh:
+            fh.write("\n".join(lines))
+        print(f"# Wrote {out_path}")
+    except Exception as e:
+        print(f"[narrative-summary] write failed: {e}")
+
+
+def _write_narrative_for(scenario: Dict, run_name: str) -> Optional[str]:
+    """After a scenario finishes, compile its 4-stream narrative and
+    write to mining/narratives/<run_name>/<scenario_id>.md. Returns
+    the path written, or None on failure.
+
+    Lets future Claude instances read the strategic-level account of
+    a battle without regenerating from raw JSONL.
+    """
+    sid = scenario["id"]
+    # Find the JSONL — synth_<run>/<sid>.jsonl is the convention from
+    # scenario_micro
+    jsonl = os.path.join("mining", "event_logs",
+                          f"synth_{run_name}", f"{sid}.jsonl")
+    if not os.path.exists(jsonl):
+        return None
+    try:
+        from .battle_narrative import (compile_game_narrative,
+                                          render_markdown)
+        narratives = compile_game_narrative(jsonl)
+        if not narratives:
+            return None
+        out_dir = os.path.join("mining", "narratives", run_name)
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, f"{sid}.md")
+        with open(out_path, "w") as fh:
+            fh.write(render_markdown(narratives))
+        return out_path
+    except Exception as e:
+        print(f"[narrative] failed for {sid}: {e}")
+        return None
+
+
 def _print_result(r: Dict, idx: int, n_total: int, t0: float) -> None:
     """Pretty-print one scenario's outcome to stdout."""
     outcome_ok = _outcome_matches(r["expected_outcome"], r["outcome"],
@@ -260,6 +363,7 @@ def _main():
                   f"us={_comp_to_arg(s['us_comp'])[:24]} vs {_comp_to_arg(s['them_comp'])[:24]}")
             r = _run_scenario(s, args.run, timeout=args.timeout)
             _print_result(r, i, len(scenarios), t0)
+            _write_narrative_for(s, args.run)
             results.append(r)
     else:
         # Parallel path — ProcessPoolExecutor with MAX_PARALLEL workers.
@@ -293,6 +397,7 @@ def _main():
                     }
                 results.append(r)
                 _print_result(r, done - 1, len(scenarios), t0)
+                _write_narrative_for(s, args.run)
     print(f"# Total wall: {time.time()-t0:.1f}s")
 
     out_json = args.out_json or f"mining/scenario_results_{args.run}.json"
@@ -304,6 +409,10 @@ def _main():
     with open(out_md, "w") as fh:
         fh.write(render_markdown(results, args.run))
     print(f"# Wrote {out_md}")
+
+    # Write a narrative-suite summary that points Claude at the LOSS
+    # narratives, with their action choices and key flags inline.
+    _write_narrative_summary(results, args.run)
     print()
 
     # Quick summary

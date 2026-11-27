@@ -130,6 +130,8 @@ class SMPCController:
         # Candidate actions to evaluate.
         actions = [lan.ACTION_ATTACK, lan.ACTION_KITE,
                     lan.ACTION_HOLD, lan.ACTION_RETREAT]
+        # (drop-HOLD-in-range fix tried and regressed; reverted to
+        # always considering all 4 actions)
 
         # Roll out each candidate
         us_value_init = lan.supply_cost(us_comp)
@@ -143,6 +145,56 @@ class SMPCController:
 
         results.sort(key=lambda kv: kv[0])
         best_j, best_r = results[0]
+
+        # Engagement-entry veto: if the rollout-time win probability is
+        # very low (we'd lose a fight we're choosing to start), force
+        # RETREAT. The pre-engagement evaluator and the SMPC's J-min
+        # were reaching opposite conclusions on the same state — this
+        # was the dominant pattern across 9/12 LOSS narratives.
+        veto_threshold = _f("W_SMPC_VETO_WIN_P", 0.35)
+        # win_prob from the best action's rollout (lower is more likely
+        # we'd lose). Apply only when there's still a battle to RETREAT
+        # from (enemy_units present).
+        if (enemy_units
+                and best_r.action in (lan.ACTION_ATTACK, lan.ACTION_HOLD)
+                and best_r.us_value_lost > 0):
+            # Use the alternative RETREAT rollout's J — if RETREAT is
+            # within 50% of best_J cost, force it.
+            retreat_pair = next((p for p in results
+                                  if p[1].action == lan.ACTION_RETREAT),
+                                 None)
+            best_pair = (best_j, best_r)
+            if retreat_pair is not None:
+                # Compute "would we win at all?" — we already have
+                # rollout. Use the win indicator from best_r.
+                # Heuristic: us_value_lost / us_value_init > 0.6 → force retreat
+                if (us_value_init > 0
+                        and best_r.us_value_lost / us_value_init > 0.6):
+                    best_j, best_r = retreat_pair
+
+        # Symmetric hysteresis: small bias against switching action
+        # to dampen Lanchester rollout noise. Asymmetric (30% to leave
+        # ATTACK) was tried and regressed the suite. Default 10% in
+        # both directions.
+        hyst = _f("W_SMPC_HYSTERESIS_FRAC", 0.10)
+        hyst_attack = _f("W_SMPC_HYSTERESIS_ATTACK_FRAC", 0.10)
+        if (self._cached_decision is not None
+                and best_r.action != self._cached_decision.action):
+            # Re-find the cached action's J under the current rollout
+            cached_action = self._cached_decision.action
+            cached_j = next((j for j, r in results
+                              if r.action == cached_action), None)
+            if cached_j is not None:
+                # Use stronger hysteresis when leaving ATTACK
+                effective_hyst = (hyst_attack
+                                    if cached_action == lan.ACTION_ATTACK
+                                    else hyst)
+                threshold = cached_j - abs(cached_j) * effective_hyst
+                if best_j > threshold:
+                    # Not a big enough improvement — stick with cached
+                    best_r = next(r for j, r in results
+                                   if r.action == cached_action)
+                    best_j = cached_j
 
         # Compose target xy
         target_xy = self._action_to_target(best_r.action, us_c,
@@ -260,17 +312,27 @@ class SMPCController:
         if action == lan.ACTION_HOLD:
             return self._exec_hold(bot, my_units, enemy_units, decision)
 
-        # ATTACK / RETREAT: attack-move with churn protection. Skip
-        # units already commanded by marine_split (don't override their
-        # spread move).
+        # ATTACK / RETREAT: ALWAYS issue the command (no churn check).
+        # The previous churn protection (replanned or is_idle) caused
+        # this bug: units with stale prior orders (from macro_bot's
+        # initial attack_launched fallback toward enemy_main) wouldn't
+        # get re-commanded by SMPC. Instead they'd fall through to
+        # macro_bot's fallback that issues u.attack(enemy_main_corner),
+        # making marines walk AWAY from harassers in their base.
+        # In a 14M vs 2M defensive engagement, marines marched to
+        # enemy main while 2 harassers shot them in the back — 0
+        # damage dealt over 12s, all 14 dead.
+        # Re-issuing attack-move every replan keeps the target fresh
+        # and aligned with SMPC's decision (which uses actual enemy
+        # centroid). SC2 attack-move is idempotent for the unit's
+        # current behavior — re-issuing does not break stutter.
         acted: Set[int] = set(split_acted)
         for u in my_units:
             if u.tag in split_acted:
                 continue
             try:
-                if replanned or u.is_idle:
-                    u.attack(decision.target_xy)
-                    acted.add(u.tag)
+                u.attack(decision.target_xy)
+                acted.add(u.tag)
             except Exception:
                 pass
         return acted

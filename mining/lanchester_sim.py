@@ -211,13 +211,17 @@ def _alpha_strikes(comp_attacker: Dict[str, int],
     storm_target_count = min(8, max(1, target_n // 2)) if target_armor in (
         "light", "biological") else min(4, max(1, target_n // 4))
 
+    # Comp dicts may be keyed in PascalCase (from observation_log, e.g.
+    # "HighTemplar") OR ALL-CAPS (from u.type_id.name, e.g.
+    # "HIGHTEMPLAR"). Normalize via md._norm so we catch both.
+    norm_attacker = {md._norm(k): v for k, v in comp_attacker.items()}
     total = 0.0
-    n_ht = comp_attacker.get("HighTemplar", 0)
+    n_ht = norm_attacker.get("HIGHTEMPLAR", 0)
     n_active_ht = max(0, n_ht - ghost_emp_counter)
     total += n_active_ht * 80.0 * storm_target_count
 
     # Disruptors
-    n_dis = comp_attacker.get("Disruptor", 0)
+    n_dis = norm_attacker.get("DISRUPTOR", 0)
     nova_target_count = min(6, max(1, target_n // 3))
     total += n_dis * 145.0 * nova_target_count
 
@@ -309,7 +313,9 @@ def rollout(us_comp: Dict[str, int],
     # ATTACK / HOLD trigger immediate alpha strikes; KITE / RETREAT
     # delay engagement so storms don't necessarily land.
     if action in (ACTION_ATTACK, ACTION_HOLD):
-        n_ghost = us_state.comp.get("Ghost", 0)
+        # Same case-normalization issue: comp may have "GHOST" or "Ghost"
+        n_ghost = sum(v for k, v in us_state.comp.items()
+                       if md._norm(k) == "GHOST")
         them_alpha = _alpha_strikes(them_state.comp, us_state.comp,
                                       ghost_emp_counter=n_ghost)
         us_state.comp, us_state.total_hp = _attrit_continuous(

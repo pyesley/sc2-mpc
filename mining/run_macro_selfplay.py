@@ -10,8 +10,8 @@ Env vars:
     DIFFS         comma list, default = VeryEasy,Easy,Medium,Hard
     RACES         comma list, default = Random
     MAP_NAME      default = Simple64
-    MAX_PARALLEL  default = 8
-    RUN_TIMEOUT   sec per game, default = 1200
+    MAX_PARALLEL  default = 22
+    RUN_TIMEOUT   hard kill, sec per game, default = 420 (bot leaves by itself at W_WALL_LIMIT_S=300)
 """
 
 from __future__ import annotations
@@ -278,8 +278,8 @@ def main():
     diffs = os.environ.get("DIFFS", "VeryEasy,Easy,Medium,Hard").split(",")
     races = os.environ.get("RACES", "Random").split(",")
     map_name = os.environ.get("MAP_NAME", "Simple64")
-    max_parallel = int(os.environ.get("MAX_PARALLEL", "8"))
-    timeout = int(os.environ.get("RUN_TIMEOUT", "1200"))
+    max_parallel = int(os.environ.get("MAX_PARALLEL", "22"))
+    timeout = int(os.environ.get("RUN_TIMEOUT", "420"))
     sc2path = os.environ.get("SC2PATH", SC2PATH_DEFAULT)
     log_dir = os.environ.get("LOG_DIR", "mining/logs")
     extracted_dir = os.environ.get("EXTRACTED_DIR", "mining/extracted")

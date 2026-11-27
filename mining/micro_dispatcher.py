@@ -45,6 +45,8 @@ class MicroDispatcher:
         # Sticky: once we commit to ENGAGED, don't downgrade to APPROACH
         # until the engagement ends (army split or all enemies gone).
         self._sticky_engaged_until_t: float = -1.0
+        # Game-time the current formation hold began (None = not holding).
+        self._formation_start_t: Optional[float] = None
         # Per-step tag → primitive map of which unit was claimed by which
         # primitive. Reset at the start of each step(); read after the
         # call via last_acted_by_unit(). last_counts() is a derived view.
@@ -57,7 +59,8 @@ class MicroDispatcher:
         return os.environ.get("W_MICRO_DISABLE", "0") == "1"
 
     def step(self, bot, my_army, target: Point2,
-              skip_tags: Optional[Set[int]] = None) -> Set[int]:
+              skip_tags: Optional[Set[int]] = None,
+              enemy_units=None) -> Set[int]:
         """Drive micro for the current step. Returns set of unit tags
         the dispatcher took control of (caller skips these in its
         fallback attack-move loop)."""
@@ -75,9 +78,28 @@ class MicroDispatcher:
         if smpc_micro.SMPCController.enabled():
             if self._smpc is None:
                 self._smpc = smpc_micro.SMPCController()
+            # Finish-the-game fix: SMPC only has something to decide when
+            # an enemy COMBAT unit is visible. With none in sight its
+            # ATTACK action targets `home` (them_c is None) or the worker
+            # centroid, so the army walked home / chased SCVs and never
+            # razed a defenceless base (50-min ties counted as losses).
+            # Claim nothing here so the caller's attack-move at the enemy
+            # structure target takes over. W_SMPC_NO_ENEMY_PASSTHROUGH=0
+            # restores the old behaviour.
+            # `enemy_units` lets the caller restrict what SMPC reacts to
+            # (home defence passes only enemies near our bases; otherwise
+            # ATTACK aims at the centroid of everything visible anywhere,
+            # which marched the whole army across the map).
+            smpc_enemies = (enemy_units if enemy_units is not None
+                            else bot.enemy_units)
+            if os.environ.get("W_SMPC_NO_ENEMY_PASSTHROUGH", "1") == "1":
+                if not any(md.is_combat(e.type_id.name)
+                           for e in smpc_enemies):
+                    self._last_phase = "SMPC_PASSTHROUGH"
+                    return set()
             try:
                 home = bot.start_location
-                acted = self._smpc.step(bot, my_army, bot.enemy_units,
+                acted = self._smpc.step(bot, my_army, smpc_enemies,
                                           home_position=home)
                 # Tag all SMPC-commanded units with the action name
                 action = self._smpc.last_action()
@@ -145,6 +167,8 @@ class MicroDispatcher:
             phase = PHASE_APPROACH
 
         self._last_phase = phase
+        if phase != PHASE_APPROACH:
+            self._formation_start_t = None   # re-arm the formation hold
 
         # ── Execute ────────────────────────────────
         acted: Set[int] = set()
@@ -217,6 +241,7 @@ class MicroDispatcher:
         # push (smoke-test bug: army parked outside enemy_main, only
         # killed scouts after t=557s).
         if enemy_combat:
+            self._formation_start_t = None
             return set()
 
         # Don't form up if we're miles away — only when within
@@ -227,7 +252,23 @@ class MicroDispatcher:
         if cent is None:
             return set()
         if cent.distance_to(target) > trigger_dist:
+            self._formation_start_t = None
             return set()
+
+        # Finish-the-game fix: the formation is a staging step, not a
+        # destination. Slots sit ENGAGE_DISTANCE (9) from the target and
+        # are reached with move(), so with no enemy army in sight the
+        # units held there forever, out of weapon range of the buildings
+        # they were sent to kill. After W_FORMATION_MAX_HOLD_S of forming
+        # up, release to the caller's attack-move; the timer re-arms when
+        # an enemy combat unit shows up or the army leaves the area.
+        # W_FORMATION_MAX_HOLD_S=0 restores hold-forever.
+        max_hold = float(os.environ.get("W_FORMATION_MAX_HOLD_S", "6.0"))
+        if max_hold > 0:
+            if self._formation_start_t is None:
+                self._formation_start_t = t
+            elif t - self._formation_start_t > max_hold:
+                return set()
 
         # Issue formation moves. Only the units actually issued a move
         # are claimed — units already at their slot fall through to the
