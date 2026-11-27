@@ -1037,7 +1037,11 @@ class MacroBot(BotAI):
         """
         if os.environ.get("W_EXPAND_DISABLE", "0") == "1":
             return
-        if self.time < float(os.environ.get("W_EXPAND_FORCE_T", "200")):
+        # Default raised 200 -> 345 (Nov 2026, 308 games): the enemy's
+        # first wave arrives at ~4:40-5:00. Games whose second CC went
+        # down at 6:00 or later won 54% (15/28); earlier ones 26%. The
+        # 400 minerals are 8 marines when they are needed most.
+        if self.time < float(os.environ.get("W_EXPAND_FORCE_T", "345")):
             return
         if self._is_rush_threat():
             if self.game_log is not None and not getattr(
@@ -1613,8 +1617,22 @@ class MacroBot(BotAI):
             first = int(os.environ.get("W_PROD_PER_BASE_1", "4"))
             more = int(os.environ.get("W_PROD_PER_BASE", "3"))
             cap = first + more * max(0, n_cc - 1)
+            # Tried and rejected (v22, 44 games): lifting the cap when
+            # >=350 minerals are banked. It spent the ~500 that sits
+            # idle at 5:00 and raised the 7:00 army from 21 to 25, but
+            # the bank never reached 400 for the second CC and the win
+            # rate fell from 42% to 23%. That idle money is the
+            # expansion fund. Off unless W_PROD_CAP_BANK is set > 0.
+            bank = float(os.environ.get("W_PROD_CAP_BANK", "0"))
+            if bank > 0 and self.minerals >= bank:
+                cap = n_prod + 1
+            expand_min_t = float(os.environ.get("W_EXPAND_FORCE_T", "345"))
             out = []
             for s in build_structs:
+                if (s == UnitTypeId.COMMANDCENTER
+                        and self.time < expand_min_t):
+                    continue   # no planner-driven expansion before the
+                               # first wave either (see _build_expansion)
                 if s in prod_types:
                     # Always allow the first of each kind (tech path).
                     have = (self.structures(s).amount
