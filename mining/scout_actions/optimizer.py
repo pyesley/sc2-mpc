@@ -245,6 +245,19 @@ class ScoutOptimizer:
                                                 0, 0, 0, 0,
                                                 "slot_cooldown"))
                     continue
+            if slot == UNIT_SCV:
+                from .. import intel
+                scv_kills = sum(
+                    1 for o in self.completed
+                    if o.outcome == "killed"
+                    and getattr(o, "scout_unit_type", "") in ("", UNIT_SCV)
+                    and "medivac" not in o.mission_name
+                    and "reaper" not in o.mission_name)
+                if not intel.scv_scout_allowed(bot, spec.name, scv_kills):
+                    scores.append(ActionScore(spec.name, False, 0, 0, 0,
+                                                0, 0, 0, 0,
+                                                "scv_restraint"))
+                    continue
             # Score the spec
             score = self._score_spec(spec, entry, bot, log, now)
             scores.append(score)

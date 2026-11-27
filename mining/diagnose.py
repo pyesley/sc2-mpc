@@ -38,6 +38,8 @@ CLOAK = {"BANSHEE", "DARKTEMPLAR", "LURKERMP", "LURKERMPBURROWED",
          "GHOST", "WIDOWMINE", "WIDOWMINEBURROWED"}
 CC_NAMES = ("COMMANDCENTER", "ORBITALCOMMAND", "PLANETARYFORTRESS")
 HOME_RADIUS = 25.0
+FIGHT_GAP_S = 12.0        # records closer in time than this are one fight
+FIGHT_JOIN_DIST = 25.0    # ...if they are also this close in space
 
 
 class Game:
@@ -60,7 +62,13 @@ class Game:
                      if self.snaps and self.snaps[0].get("per_cc") else None)
         self.race = next((e["opp_race"] for e in by["plan_change"]), "?")
         self.score = by["score_summary"][0] if by["score_summary"] else None
-        self.battles = self._battles()
+        # The engagement logger fixes each battle's roster when it opens
+        # and closes as soon as either original roster is gone, so one
+        # real fight arrives as many short records (54 in one 10-minute
+        # game) and reinforcements' deaths are never counted. Hypotheses
+        # read the merged fights; the raw records stay in .fragments.
+        self.fragments = self._battles()
+        self.battles = self._merge_fights(self.fragments)
 
     # -- helpers -------------------------------------------------------
     def at(self, t: float, key: str):
@@ -99,7 +107,8 @@ class Game:
                     x.get("unseen") or x["vis"] == 0
                     or x["vis_high"] * 2 >= x["vis"]))
             res.append(dict(
-                t=s["t"], away=away, n_us=n_us, lost=lost,
+                t=s["t"], t_end=e["t"], xy=s.get("xy"),
+                away=away, n_us=n_us, lost=lost,
                 n_them_start=sum(s["them"].values()),
                 max_vis=max((x.get("vis", 0) for x in tk), default=None)
                 if has_terrain else None,
@@ -108,6 +117,61 @@ class Game:
                 them=s["them"], verdict=s.get("pred_verdict", ""),
                 army_before=self.at(s["t"], "army") or n_us))
         return res
+
+
+    def _army_after(self, t: float):
+        """Army count at the first snapshot at or after t."""
+        for sn in self.snaps:
+            if sn["t"] >= t:
+                return sn.get("army")
+        return self.snaps[-1].get("army") if self.snaps else None
+
+    def _merge_fights(self, frags: List[dict]) -> List[dict]:
+        """Join battle records separated by <= FIGHT_GAP_S and
+        <= FIGHT_JOIN_DIST into one fight. Losses are the larger of the
+        records' own count and the drop in the snapshot army series
+        across the fight (which also sees reinforcements die, but is
+        offset by units produced meanwhile)."""
+        groups: List[List[dict]] = []
+        for b in sorted(frags, key=lambda x: x["t"]):
+            g = groups[-1] if groups else None
+            if g is not None:
+                last = g[-1]
+                near = (not b.get("xy") or not last.get("xy")
+                        or math.dist(b["xy"], last["xy"]) <= FIGHT_JOIN_DIST)
+                if b["t"] - max(x["t_end"] for x in g) <= FIGHT_GAP_S \
+                        and near:
+                    g.append(b)
+                    continue
+            groups.append([b])
+        out = []
+        for g in groups:
+            f = dict(g[0])
+            f["frags"] = len(g)
+            f["t_end"] = max(x["t_end"] for x in g)
+            f["n_us"] = max(x["n_us"] for x in g)
+            f["n_them_start"] = max(x["n_them_start"] for x in g)
+            f["killed"] = sum(x["killed"] for x in g)
+            f["dmg"] = sum(x["dmg"] for x in g)
+            f["dmg_trap"] = sum(x["dmg_trap"] for x in g)
+            f["has_terrain"] = any(x["has_terrain"] for x in g)
+            mv = [x["max_vis"] for x in g if x["max_vis"] is not None]
+            f["max_vis"] = max(mv) if mv else None
+            them = {}
+            for x in g:
+                for k, v in x["them"].items():
+                    them[k] = max(them.get(k, 0), v)
+            f["them"] = them
+            aw = [x["away"] for x in g if x["away"] is not None]
+            f["away"] = (sum(aw) * 2 >= len(aw)) if aw else None
+            rec_lost = sum(x["lost"] for x in g)
+            after = self._army_after(f["t_end"])
+            drop = (f["army_before"] - after) if after is not None else 0
+            f["lost_rec"] = rec_lost
+            f["lost"] = max(rec_lost, drop, 0)
+            f["n_us"] = max(f["n_us"], min(f["lost"], f["army_before"]))
+            out.append(f)
+        return out
 
 
 # ── hypotheses ──────────────────────────────────────────────────────────

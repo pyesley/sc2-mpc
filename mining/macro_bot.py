@@ -52,6 +52,10 @@ from .geometry import Geometry
 from .strategic_intent import (StrategyLayer, INTENT_ATTACK_PATH,
                                 INTENT_PLACE_BUNKER)
 from . import oracle, scenario_dump
+from . import intel
+from . import approach as approach_mod
+from . import openings
+from . import strategy as strategy_mod
 
 
 def _summary(units: List[UnitSnapshot]) -> str:
@@ -233,6 +237,21 @@ class MacroBot(BotAI):
             if iteration % 200 == 0:
                 print(f"[MACRO] strategy.step raised {e}")
 
+        # Strategy graph (mining/strategy.py): classify the world, apply
+        # transitions, and set the switches the executors below read.
+        try:
+            if getattr(self, "game_plan", None) is None:
+                self.game_plan = strategy_mod.StrategyGraph(self)
+            self.game_plan.step()
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] strategy graph raised {e}")
+        # Opening-specific work first so it gets the minerals.
+        try:
+            await openings.proxy_step(self)
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] proxy_step raised {e}")
         # Universals (depots lower, OC upgrade, MULE drops, depot trigger)
         await self._universals()
         # Static defense (Bunker at natural) — outside the LP because
@@ -262,6 +281,7 @@ class MacroBot(BotAI):
 
         # Combat: army control + engagement logger + SMPC dispatch
         my_army = self._army_units(phase)
+        self._last_my_army = my_army
         # Early-resign on hopeless army deficit. Saves wall-time during
         # diagnostic runs; we surrender once a sustained value gap proves
         # the game is effectively lost. on_end still fires → all reports
@@ -325,7 +345,8 @@ class MacroBot(BotAI):
         #   * ask for a larger army (x W_RECALL_GROW, 1.2) next time.
         # W_ATTACK_DISCIPLINE_DISABLE=1 restores the old rule.
         discipline = os.environ.get("W_ATTACK_DISCIPLINE_DISABLE", "0") != "1"
-        regroup_below = phase.attack_unit_count * REGROUP_FRACTION
+        attack_need = openings.attack_need(self, phase.attack_unit_count)
+        regroup_below = attack_need * REGROUP_FRACTION
         launch_size = getattr(self, "_attack_launch_size", 0)
         if discipline:
             regroup_below = max(regroup_below, launch_size * float(
@@ -351,7 +372,7 @@ class MacroBot(BotAI):
         # evaluator says we should. W_LANCHESTER_DISABLE=1 falls back to
         # the linear ratio gate (W_ENGAGE_VALUE_RATIO) for A/B.
         if (not self.attack_launched
-                and my_army.amount >= max(phase.attack_unit_count,
+                and my_army.amount >= max(attack_need,
                                           getattr(self, "_attack_min_count", 0))):
             if os.environ.get("W_LANCHESTER_DISABLE", "0") == "1":
                 # Legacy linear gate
@@ -376,8 +397,15 @@ class MacroBot(BotAI):
                 # strength unless we are close to maxed out.
                 need = (float(os.environ.get("W_ATTACK_RATIO", "2.0"))
                         if discipline and self.supply_used < 180 else 0.0)
-                if ev.is_engage() and ev.ratio >= need:
+                # Look before leaping: scan the enemy main, then let the
+                # gate re-evaluate against what the scan showed.
+                if (ev.is_engage() and ev.ratio >= need
+                        and intel.pre_attack_scan(self)):
+                    pass
+                elif ev.is_engage() and ev.ratio >= need:
                     self.attack_launched = True
+                    if getattr(self, "_approach", None) is not None:
+                        self._approach.reset()
                     self._attack_launch_size = int(my_army.amount)
                     if self.game_log is not None:
                         self.game_log._write({
@@ -420,6 +448,23 @@ class MacroBot(BotAI):
             #     never marches blindly past a fog boundary.
             tgt = raw_tgt
             safe_wp = None
+            # Cliff-avoiding approach / contain below the enemy ramp
+            # (mining/approach.py; W_CLIFF_PATH=1 or W_CONTAIN=1).
+            ap = None
+            ap_enemies = None
+            ap_reissue = False
+            if approach_mod.enabled():
+                if getattr(self, "_approach", None) is None:
+                    self._approach = approach_mod.Approach(self)
+                ap = self._approach
+                try:
+                    tgt, ap_reissue = ap.target(
+                        my_army, raw_tgt, intel.army_ratio(self, my_army))
+                    if ap.ready and ap.state != approach_mod.ASSAULT:
+                        ap_enemies = ap.low_enemies(self.enemy_units)
+                except Exception as e:
+                    if iteration % 200 == 0:
+                        print(f"[MACRO] approach raised {e}")
             # Default OFF: the v3 PNG diagnostic showed both A* and
             # vision-edge clamp the army to a near-target (~5-15 tiles
             # ahead) so it never reaches the enemy main. SC2's native
@@ -459,11 +504,17 @@ class MacroBot(BotAI):
             # double-issue commands. W_MICRO_DISABLE=1 reverts to the
             # previous select-and-a-move behavior.
             micro_acted_tags: set = set()
-            guard_tags = self._cliff_guard(my_army)
+            # A contain only climbs the ramp once it has the numbers,
+            # so the guard must not call that assault off.
+            committed = (ap is not None and ap.ready
+                         and approach_mod.contain_enabled()
+                         and ap.state == approach_mod.ASSAULT)
+            guard_tags = None if committed else self._cliff_guard(my_army)
             try:
                 if guard_tags is None:
                     micro_acted_tags = self.micro.step(
-                        self, my_army, tgt, skip_tags=smpc_acted_tags)
+                        self, my_army, tgt, skip_tags=smpc_acted_tags,
+                        enemy_units=ap_enemies)
                 else:
                     # Guard took the whole army this step (pull-out or
                     # ramp charge); nothing else may re-command it.
@@ -481,6 +532,10 @@ class MacroBot(BotAI):
                     if u.tag in skip:
                         continue
                     if u.distance_to(tgt) > 8:
+                        u.attack(tgt)
+            if ap_reissue and guard_tags is None:
+                for u in my_army:
+                    if u.tag not in skip:
                         u.attack(tgt)
         elif my_army.exists:
             # Defense priority: if any enemy unit (incl. scouts) is
@@ -508,11 +563,18 @@ class MacroBot(BotAI):
                     self.start_location]
                 near_enemies = self.enemy_units.filter(
                     lambda e: min(e.distance_to(a) for a in anchors) < def_r + 3.0)
+                proxy_rally = openings.rally_point(self)
                 for u in my_army:
                     if min(u.distance_to(a) for a in anchors) > leash:
-                        # attack-move, so a unit coming back still
-                        # shoots what it meets (move = hold fire).
-                        u.attack(self.start_location)
+                        if proxy_rally is not None:
+                            # proxy opening: units made at the enemy's
+                            # door gather there, they are not recalled
+                            if u.is_idle and u.distance_to(proxy_rally) > 4:
+                                u.attack(proxy_rally)
+                        else:
+                            # attack-move, so a unit coming back still
+                            # shoots what it meets (move = hold fire).
+                            u.attack(self.start_location)
                         leashed_tags.add(u.tag)
                 if leashed_tags:
                     my_army = my_army.tags_not_in(leashed_tags)
@@ -570,11 +632,37 @@ class MacroBot(BotAI):
                 # forward defensive position; regressed (3/22 → 9/22)
                 # because it made the bot too passive (sat at ramp,
                 # never attacked out). Reverting to start_location.
-                rally = self.start_location
+                rally = openings.rally_point(self) or self.start_location
+                # First-wave hold (W_RALLY_RAMP=1, off by default until
+                # a batch supports it): while on one base and before
+                # W_RALLY_RAMP_UNTIL, wait just inside the top of the
+                # main ramp. The wave (9-13 units, 4:40-6:10) must come
+                # up it, cannot see up it, and meets the whole army at
+                # once instead of finding it spread round the CC. Uses
+                # attack-move so units fire on the way. The old test
+                # of this idea (May) used move() and no time limit.
+                ramp_hold = False
+                if ((os.environ.get("W_RALLY_RAMP", "0") == "1"
+                        and (self.townhalls.amount <= 1
+                             or os.environ.get(
+                                 "W_RALLY_RAMP_ANY_BASES", "0") == "1")
+                        and self.time < float(os.environ.get(
+                            "W_RALLY_RAMP_UNTIL", "420")))
+                        or intel.wave_incoming(self)):
+                    top = self._defensive_rally_point()
+                    if top is not self.start_location:
+                        rally = top.towards(
+                            self.start_location, float(os.environ.get(
+                                "W_RALLY_RAMP_BACK", "3")))
+                        ramp_hold = True
                 for u in my_army.idle:
                     if u.tag in smpc_acted_tags:
                         continue
-                    u.move(rally)
+                    if ramp_hold:
+                        if u.distance_to(rally) > 4.0:
+                            u.attack(rally)
+                    else:
+                        u.move(rally)
 
         # Bunker garrison — load idle marines into ready bunkers.
         try:
@@ -1020,6 +1108,27 @@ class MacroBot(BotAI):
                     pass
         return pulled
 
+    def _expand_min_t(self) -> float:
+        """Earliest game time for the second Command Center, by enemy
+        race. Nov 2026, 88 games each way: expanding at 200 s vs 345 s
+        won P 28% -> 54%, T 48% -> 37%, Z 48% -> 28%. So only Protoss
+        gets the late expansion. W_EXPAND_FORCE_T overrides every race;
+        W_EXPAND_T_P / _T / _Z override one. Race is inferred from the
+        first sighting (~25 s); unknown uses the early time."""
+        allr = os.environ.get("W_EXPAND_FORCE_T")
+        if allr is not None:
+            return float(allr)
+        ov = openings.expand_time_override()
+        if ov is not None:
+            return ov
+        race = None
+        try:
+            race = self.observation_log.enemy_race_inferred()
+        except Exception:
+            pass
+        default = {"P": "345", "T": "200", "Z": "200"}.get(race, "200")
+        return float(os.environ.get(f"W_EXPAND_T_{race}", default))
+
     async def _build_expansion(self):
         """Force 2nd Command Center after a time threshold if still
         on one base. Hand-watched replay analysis (hard_run2/g003)
@@ -1041,7 +1150,9 @@ class MacroBot(BotAI):
         # first wave arrives at ~4:40-5:00. Games whose second CC went
         # down at 6:00 or later won 54% (15/28); earlier ones 26%. The
         # 400 minerals are 8 marines when they are needed most.
-        if self.time < float(os.environ.get("W_EXPAND_FORCE_T", "345")):
+        if not intel.expansion_safe(
+                self, getattr(self, "_last_my_army", []),
+                self._expand_min_t()):
             return
         if self._is_rush_threat():
             if self.game_log is not None and not getattr(
@@ -1404,9 +1515,11 @@ class MacroBot(BotAI):
                     and self.can_afford(UnitTypeId.ORBITALCOMMAND)):
                 cc(AbilityId.UPGRADETOORBITAL_ORBITALCOMMAND)
         for oc in self.townhalls(UnitTypeId.ORBITALCOMMAND).ready:
-            if oc.energy >= 50 and self.mineral_field.exists:
+            if (oc.energy >= intel.mule_energy_needed(self)
+                    and self.mineral_field.exists):
                 mf = self.mineral_field.closest_to(oc)
                 oc(AbilityId.CALLDOWNMULE_CALLDOWNMULE, mf)
+        intel.maybe_train_reaper(self)
         # Stim research opportunistically
         for tl in self.structures(UnitTypeId.BARRACKSTECHLAB).ready.idle:
             if (UpgradeId.STIMPACK not in self.state.upgrades
@@ -1626,11 +1739,16 @@ class MacroBot(BotAI):
             bank = float(os.environ.get("W_PROD_CAP_BANK", "0"))
             if bank > 0 and self.minerals >= bank:
                 cap = n_prod + 1
-            expand_min_t = float(os.environ.get("W_EXPAND_FORCE_T", "345"))
+            expand_ok = intel.expansion_safe(
+                self, getattr(self, "_last_my_army", []),
+                self._expand_min_t())
             out = []
+            if openings.hold_home_barracks(self):
+                build_structs = [x for x in build_structs
+                                 if x != UnitTypeId.BARRACKS]
             for s in build_structs:
                 if (s == UnitTypeId.COMMANDCENTER
-                        and self.time < expand_min_t):
+                        and not expand_ok):
                     continue   # no planner-driven expansion before the
                                # first wave either (see _build_expansion)
                 if s in prod_types:
@@ -2011,6 +2129,8 @@ class MacroBot(BotAI):
             trapped = (not near) or (high * 2 >= len(near))
             if not trapped:
                 return None
+            if not near:
+                intel.scan_unseen_attackers(self, c)
             last = getattr(self, "_cliff_last_hit_t", -1e9)
             self._cliff_last_hit_t = t
             if t - last > 2.0 or t - last <= 0.0:

@@ -59,3 +59,5 @@ mining/narratives/
 
 # Locally compiled MapAnalyzer extension (rebuild: python _build_map_analyzer.py)
 *.so
+mining/pro_watch.jsonl
+mining/strategy_stats.json
