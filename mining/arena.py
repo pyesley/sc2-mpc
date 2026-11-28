@@ -431,6 +431,24 @@ def hypotheses() -> List[Hypothesis]:
             fs.append(Fight(key=ctrl, ours=o, theirs=t_, posture=p,
                             control=ctrl, up_them=upt, them_key=nm))
     H.append(Hypothesis(
+        name="plays_test",
+        claim="A few plain manoeuvres at contact (gather, gather while "
+              "giving ground, fall back, hold) help in some fights, the "
+              "simulator can tell which, and choosing by simulator beats "
+              "the controller alone.",
+        why="The free-form planner helped only where a manoeuvre was "
+            "needed and over-rated its plans by 0.3; a short menu is "
+            "fast enough for a real game and can be checked play by "
+            "play against the simulator.",
+        fights=[Fight(key=c, ours=x.ours, theirs=x.theirs,
+                      posture=x.posture, up_us=x.up_us, up_them=x.up_them,
+                      control=c, them_key=x.them_key)
+                for x in fs if x.control == "machine"
+                for c in ("machine", "play-gather", "play-gather_back",
+                          "play-fall_back", "play-hold", "playbook")],
+        better=("playbook",), worse=("machine",),
+        where=("meet", "column")))
+    H.append(Hypothesis(
         name="planner_test",
         claim="Steering the per-unit controller with the diffusion "
               "planner does better in the real game than the controller "
@@ -509,7 +527,11 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     # with those parts switched off
     # "plan" = the machine controller steered by the model-based
     # diffusion planner (mining/planner.py), re-planned every 3 s
-    if control.startswith("machine") or control == "plan":
+    # "play-NAME" = the machine controller, with manoeuvre NAME of the
+    # playbook (mining/planner.py PLAYS) made once at contact;
+    # "playbook" = the simulator chooses between fighting and a play
+    if (control.startswith("machine") or control == "plan"
+            or control.startswith("play")):
         off = control.split("-")[1:]
         for part in ("stim", "focus", "stutter", "kite", "medivac",
                      "rotate", "split", "form", "dive"):
@@ -569,6 +591,8 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             self.micro = MicroDispatcher()
             self.mm = MachineMicro()
             self.planner = None
+            self.playbook = None
+            self._played = False
             self._contact = None
             self.cur_plan = None
             self._plan_t = -1e9
@@ -664,6 +688,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     self._last_tot = None
                     self._retreated = False
                     self.cur_plan = None
+                    self._played = False
                     self._plan_t = -1e9
                     self._plan_log = []
                     self._contact = None
@@ -768,7 +793,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                             self, army, self.enemy_units.filter(is_army))
                     except Exception:
                         pass
-                elif f.control == "plan":
+                elif f.control == "plan" or f.control.startswith("play"):
                     try:
                         acted = self._plan_step(army, tf, tc)
                     except Exception as e:
@@ -855,11 +880,15 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             from .planner import Planner
             from .fightsim import Sim
             f = S.fight
-            if self.planner is None:
-                self.planner = Planner()
-            P = self.planner
             enemies = self.enemy_units.filter(is_army)
-            if self.time - self._plan_t >= 3.0:
+            if f.control.startswith("play"):
+                self._play_decide(army, enemies)
+                P = None
+            else:
+                if self.planner is None:
+                    self.planner = Planner()
+                P = self.planner
+            if P is not None and self.time - self._plan_t >= 3.0:
                 self._plan_t = self.time
                 live = self._live(army, enemies)
                 if (sum(1 for u in live if u["side"] == 0) >= 2
@@ -898,7 +927,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                         self.cur_plan = dict(
                             Y=res["plan"], wp=wp[0].numpy(),
                             leash=leash[0].numpy(), c0=c0, off=off,
-                            t0=self.time)
+                            t0=self.time, H=P.H, sq=_np.ones(3))
                         if os.environ.get("ARENA_DEBUG"):
                             print(f"[plan] t={self.time - S.t0:.1f} "
                                   f"{res['text']}  sim {res['margin']:+.2f} "
@@ -910,7 +939,8 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             pl = self.cur_plan
             if pl is not None and enemies:
                 K = pl["wp"].shape[1]
-                a = min(max((self.time - pl["t0"]) / P.H * K, 0.0), K - 1e-6)
+                a = min(max((self.time - pl["t0"]) / pl["H"] * K, 0.0),
+                        K - 1e-6)
                 k0 = int(a)
                 pts = _np.concatenate([_np.zeros((3, 1, 2)), pl["wp"]], axis=1)
                 disp = pts[:, k0] + (a - k0) * (pts[:, k0 + 1] - pts[:, k0])
@@ -919,7 +949,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     o = pl["off"].get(u.tag)
                     if g is None or o is None or u.type_id == U.SIEGETANKSIEGED:
                         continue
-                    goal = pl["c0"][g] + disp[g] + o
+                    goal = pl["c0"][g] + disp[g] + pl["sq"][g] * o
                     tether = float(_np.hypot(u.position.x - goal[0],
                                              u.position.y - goal[1]))
                     e = enemies.closest_to(u)
@@ -931,6 +961,76 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                         walkers.add(u.tag)
             acted = self.mm.step(self, army, enemies, tc, skip_tags=walkers)
             return set(acted) | walkers
+
+        def _play_decide(self, army, enemies) -> None:
+            """Playbook controls. "play-NAME": make that play once, at
+            contact. "playbook": ask the simulator, at contact and again
+            3 s after each answer, whether a play beats fighting on."""
+            import numpy as _np
+            import torch as _torch
+            from .planner import Playbook
+            from .fightsim import Sim
+            f = S.fight
+            if self.playbook is None:
+                self.playbook = Playbook()
+            PB = self.playbook
+            if self.cur_plan is not None:
+                if self.time - self.cur_plan["t0"] >= PB.H:
+                    self.cur_plan = None            # the play is over
+                    self._plan_t = self.time - 3.0
+                return
+            if not enemies or not army:
+                return
+            if f.control.startswith("play-"):
+                if self._played:
+                    return
+                self._played = True
+                name = f.control[5:]
+                self._plan_log.append((round(self.time - S.t0, 1), name))
+            else:
+                if self.time - self._plan_t < 3.0:
+                    return
+                self._plan_t = self.time
+                live = self._live(army, enemies)
+                if (sum(1 for u in live if u["side"] == 0) < 2
+                        or sum(1 for u in live if u["side"] == 1) < 2):
+                    return
+                base = Sim(None, None, units=live, up_us=f.up_us,
+                           up_them=f.up_them, ctrl_us="machine", B=1,
+                           device="cuda" if _torch.cuda.is_available()
+                           else "cpu")
+                res = PB.choose(lambda B, seed: base.fork(
+                    0, B, jitter=0.15, seed=seed), seed=len(self._plan_log))
+                name = res["play"]
+                self._plan_log.append(
+                    (round(self.time - S.t0, 1), name or "fight",
+                     round(res["gain"], 2),
+                     {k: round(v, 2) for k, v in res["margins"].items()},
+                     round(res["seconds"], 2)))
+                if os.environ.get("ARENA_DEBUG"):
+                    print(f"[play] t={self.time - S.t0:.1f} "
+                          f"{name or 'fight'} gain {res['gain']:+.2f} "
+                          f"{self._plan_log[-1][3]} ({res['seconds']:.2f}s)")
+                if name is None:
+                    return
+            c0, cnt = _np.zeros((3, 2)), _np.zeros(3)
+            for u in army:
+                g = self._group(u)
+                if g is not None:
+                    c0[g] += (u.position.x, u.position.y)
+                    cnt[g] += 1
+            mine_c = c0.sum(axis=0) / max(1.0, cnt.sum())
+            c0 /= _np.maximum(cnt, 1)[:, None]
+            ec = enemies.center
+            ax = _np.array([ec.x, ec.y]) - mine_c
+            ax = ax / max(1e-3, float(_np.hypot(ax[0], ax[1])))
+            off = {u.tag: _np.array([u.position.x, u.position.y])
+                   - c0[self._group(u)]
+                   for u in army if self._group(u) is not None}
+            wp, leash, sq = PB.arrays(name, ax)
+            self.cur_plan = dict(Y=None, wp=wp.numpy(), leash=leash.numpy(),
+                                 sq=sq.numpy(), c0=c0, off=off, t0=self.time,
+                                 H=PB.H)
 
         async def _finish(self, mine, theirs, t, quiet) -> None:
             f, rep = sched[S.i]

@@ -40,6 +40,7 @@ returns a plan only if it beats reflexes in the simulator.
 
     python -m mining.planner demo            # scenarios: reflex vs planned
     python -m mining.planner one NAME        # one scenario, verbose
+    python -m mining.planner plays [NAME..]  # the playbook's choices
 
 Cost: about 600 simulated fights per denoising step; a full plan is 2-4
 s on the RTX 4080 today. That is fine in the arena (the game waits) and
@@ -174,6 +175,134 @@ class Planner:
                     text=self.describe(cand[best]))
 
 
+# ── the playbook: a short menu instead of free-form plans ─────────────
+#
+# The free-form planner above found, in the arena, that the plans worth
+# having are a handful of plain manoeuvres, that it over-rates its own
+# plans by about 0.3 of margin, and that it takes 5-9 s. The playbook
+# asks the simulator one cheaper question at contact: "fight now, or do
+# one of these first?" Every play and plain fighting are played on the
+# SAME copies of the position (paired, so the comparison is not blurred
+# by which copy got lucky), in one batch.
+#
+# First test in the game (arena tag `plays`, Nov 28 2026: 4 fights x
+# 6 controls x 4 runs): no play beat fighting on by more than 0.08 of
+# margin, gathering against Banelings cost 0.6-0.7, and the simulator's
+# expected gain per play did not track the real one (correlation -0.2
+# over 16 fight x play pairs; it expected +0.35 from gathering against
+# Banelings). Chosen by simulator, the playbook came out level with the
+# controller alone (+0.07, -0.04, +0.09, +0.06). So: not for games yet.
+# `python mining/plays_calib.py TAG` is the yardstick - the
+# simulator has to rank plays the way the game does before a planner on
+# top of it can pay.
+#
+#   name: (centre moves this far along the line to the enemy by the end,
+#          squeeze, leash)   - see fightsim.Sim.set_plan
+PLAYS = {
+    "gather":      (0.0, 0.3, 2.5),     # close up around the centre
+    "gather_back": (-7.0, 0.3, 2.5),    # close up while giving ground
+    "fall_back":   (-10.0, 1.0, 2.5),   # give ground in formation
+    "hold":        (0.0, 1.0, 3.0),     # stand; do not chase
+}
+
+
+class Playbook:
+    def __init__(self, horizon: float = 6.0, K: int = 3, test: int = 32,
+                 tail: float = 40.0, min_gain: float = 0.10,
+                 plays: Optional[List[str]] = None):
+        self.H, self.K, self.T, self.tail = horizon, K, test, tail
+        self.min_gain = min_gain
+        self.names = list(plays or PLAYS)
+
+    def arrays(self, name: str, axis):
+        """One play as (wp (G,K,2), leash (G,), squeeze (G,)) for the
+        line `axis` (unit vector from our centre to theirs)."""
+        fwd, sq, leash = PLAYS[name]
+        ax = torch.as_tensor(axis, dtype=torch.float32).view(1, 1, 2)
+        frac = torch.arange(1, self.K + 1, dtype=torch.float32) / self.K
+        wp = (fwd * frac).view(1, self.K, 1) * ax          # (1, K, 2)
+        return (wp.repeat(G, 1, 1), torch.full((G,), float(leash)),
+                torch.full((G,), float(sq)))
+
+    def choose(self, make: Callable[[int, int], Sim], seed: int = 0) -> Dict:
+        """make(B, seed) -> a Sim holding B copies of the position now.
+        Returns the play to make (None = fight now) and what the
+        simulator expects of each."""
+        t0 = _time.time()
+        T, P = self.T, len(self.names) + 1
+        sim = make(P * T, seed)
+        # block p of T copies plays option p; the blocks start identical
+        for k in ("pos", "cd"):
+            x = getattr(sim, k)
+            setattr(sim, k, x[:T].repeat(P, *([1] * (x.dim() - 1))).clone())
+        sim.mark()
+        us = (sim.alive & (sim.side == 0)[None] & (sim.grp >= 0)[None])
+        them = (sim.alive & (sim.side == 1)[None])
+        cu = (sim.pos * us[:, :, None]).sum(1) / us.sum(1, keepdim=True).clamp(min=1)
+        ct = (sim.pos * them[:, :, None]).sum(1) / them.sum(1, keepdim=True).clamp(min=1)
+        ax = (ct - cu)
+        ax = (ax / ax.norm(dim=1, keepdim=True).clamp(min=1e-3)).cpu()
+        wp = torch.zeros(P * T, G, self.K, 2)
+        leash = torch.full((P * T, G), 15.0)
+        sq = torch.ones(P * T, G)
+        on = torch.zeros(P * T, dtype=torch.bool)
+        for p, name in enumerate(self.names, start=1):
+            fwd, s_, l_ = PLAYS[name]
+            frac = torch.arange(1, self.K + 1, dtype=torch.float32) / self.K
+            blk = slice(p * T, (p + 1) * T)
+            wp[blk] = (fwd * frac).view(1, 1, self.K, 1) * ax[blk].view(T, 1, 1, 2)
+            leash[blk], sq[blk], on[blk] = l_, s_, True
+        sim.set_plan(wp, leash, self.H, on, sq)
+        sim.advance(self.H)
+        sim.plan = None
+        for k in range(int(self.tail / sim.dt)):
+            sim.step()
+            if k % 8 == 7 and bool(sim.done.all()):
+                break
+        m = sim.soft_margin().view(P, T).cpu()
+        base = m[0]
+        out = {"fight": float(base.mean())}
+        best, best_gain, best_se = None, 0.0, 0.0
+        for p, name in enumerate(self.names, start=1):
+            d = m[p] - base                               # paired
+            gain, se = float(d.mean()), float(d.std() / T ** 0.5)
+            out[name] = float(m[p].mean())
+            if gain > max(self.min_gain, 2.0 * se) and gain > best_gain:
+                best, best_gain, best_se = name, gain, se
+        return dict(play=best, gain=best_gain, se=best_se, margins=out,
+                    axis=[float(ax[0, 0]), float(ax[0, 1])],
+                    seconds=_time.time() - t0)
+
+
+def playbook_demo(names: List[str], R: int = 3) -> None:
+    """What the simulator expects of each play at the start of each
+    scenario (R different starting positions each)."""
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    PB = Playbook()
+    print(f"{'scenario':18s} {'fight':>7s} " + " ".join(
+        f"{n:>12s}" for n in PB.names) + "   choice (gain)   seconds")
+    for name in names:
+        ours, theirs, posture, upt, _ = SCENARIOS[name]
+        for r in range(R):
+            w = Sim(ours, theirs, posture=posture, up_us=1, up_them=upt,
+                    ctrl_us="machine", B=1, device=dev, seed=10 + r)
+            # walk in to contact first, the way the arena does
+            for _ in range(400):
+                us = w.alive[0] & (w.side == 0) & w.fighter
+                th = w.alive[0] & (w.side == 1)
+                ct = w.pos[0][th].mean(0)
+                if float((w.pos[0][us] - ct).norm(dim=1).min()) < 16.0:
+                    break
+                w.step()
+            res = PB.choose(lambda B, seed: w.fork(0, B, jitter=0.15,
+                                                    seed=seed), seed=r)
+            mg = res["margins"]
+            print(f"{name:18s} {mg['fight']:+7.2f} " + " ".join(
+                f"{mg[n]:+12.2f}" for n in PB.names)
+                + f"   {res['play'] or 'fight'} ({res['gain']:+.2f})"
+                + f"   {res['seconds']:.2f}")
+
+
 # ── does planning beat reflexes, in the simulator? ────────────────────
 
 SCENARIOS = {
@@ -293,7 +422,9 @@ def demo(names: List[str]) -> None:
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a and a[0] == "one":
+    if a and a[0] == "plays":
+        playbook_demo(a[1:] if len(a) > 1 else list(SCENARIOS))
+    elif a and a[0] == "one":
         r = closed_loop(a[1], verbose=True)
         for k, v in r.items():
             print(k, v)

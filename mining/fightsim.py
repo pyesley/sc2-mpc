@@ -455,7 +455,7 @@ class Sim:
         follow = torch.zeros_like(alive)
         mv_plan = None
         if self.plan is not None:
-            wp, leash, H, t0, c0, off, on = self.plan
+            wp, leash, H, t0, c0, off, on, sq = self.plan
             K = wp.shape[2]
             a = min(max((self.t - t0) / H * K, 0.0), K - 1e-6)
             k0 = int(a)
@@ -463,7 +463,7 @@ class Sim:
             disp = pts[:, :, k0] + (a - k0) * (pts[:, :, k0 + 1]
                                                - pts[:, :, k0])
             gi = self.grp.clamp(min=0)
-            goal = (c0 + disp)[:, gi] + off
+            goal = (c0 + disp)[:, gi] + sq[:, gi][:, :, None] * off
             to = goal - pos
             tether = to.norm(dim=-1)
             r_near = reach.gather(2, near[:, :, None]).squeeze(2)
@@ -637,11 +637,14 @@ class Sim:
     N_GROUPS = 3
 
     def set_plan(self, wp: torch.Tensor, leash: torch.Tensor,
-                 horizon: float, on: Optional[torch.Tensor] = None) -> None:
+                 horizon: float, on: Optional[torch.Tensor] = None,
+                 squeeze: Optional[torch.Tensor] = None) -> None:
         """wp (B, 3, K, 2): where each group's centre should be, as a
         displacement from where it is now, at K evenly spaced times up
         to `horizon` seconds. leash (B, 3): how far from its place a
-        unit may go to fight."""
+        unit may go to fight. squeeze (B, 3): a unit's place is the
+        group's centre plus squeeze x its offset from the centre now
+        (1 = keep the formation, 0.3 = gather)."""
         G = self.N_GROUPS
         c0 = torch.zeros(self.B, G, 2, device=self.dev)
         for g in range(G):
@@ -651,8 +654,10 @@ class Sim:
         off = self.pos - c0[:, self.grp.clamp(min=0)]
         if on is None:                      # which copies follow a plan
             on = torch.ones(self.B, dtype=torch.bool)
+        if squeeze is None:
+            squeeze = torch.ones(self.B, G)
         self.plan = (wp.to(self.dev), leash.to(self.dev), float(horizon),
-                     self.t, c0, off, on.to(self.dev))
+                     self.t, c0, off, on.to(self.dev), squeeze.to(self.dev))
 
     def soft_margin(self) -> torch.Tensor:
         """Margin that also credits damage done to units still alive:
