@@ -478,7 +478,9 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     os.environ["W_SMPC_STIM"] = "1" if control == "bot+stim" else "0"
     # "machine" = mining/micro_machine.py; "machine-kite-rotate" runs it
     # with those parts switched off
-    if control.startswith("machine"):
+    # "plan" = the machine controller steered by the model-based
+    # diffusion planner (mining/planner.py), re-planned every 3 s
+    if control.startswith("machine") or control == "plan":
         off = control.split("-")[1:]
         for part in ("stim", "focus", "stutter", "kite", "medivac",
                      "rotate", "split", "form", "dive"):
@@ -537,6 +539,10 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             super().__init__()
             self.micro = MicroDispatcher()
             self.mm = MachineMicro()
+            self.planner = None
+            self.cur_plan = None
+            self._plan_t = -1e9
+            self._plan_log = []
             self._ups = 0
             self._stim_seen = 0
             self._stim_possible = 0
@@ -627,6 +633,9 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     self._last_dmg_t = self.time
                     self._last_tot = None
                     self._retreated = False
+                    self.cur_plan = None
+                    self._plan_t = -1e9
+                    self._plan_log = []
                     S.t0 = self.time
                     S.state = "FIGHT"
                 return
@@ -716,6 +725,13 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                             self, army, self.enemy_units.filter(is_army))
                     except Exception:
                         pass
+                elif f.control == "plan":
+                    try:
+                        acted = self._plan_step(army, tf, tc)
+                    except Exception as e:
+                        if iteration % 20 == 0:
+                            print(f"[arena] planner raised "
+                                  f"{type(e).__name__}: {e}")
                 elif f.control.startswith("machine"):
                     try:
                         _t0 = _time.perf_counter()
@@ -753,6 +769,114 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     S.state = "NEXT"
                 return
 
+        # ── the planner in the loop ─────────────────────────────────
+        @staticmethod
+        def _group(u):
+            if u.type_id == U.MEDIVAC:
+                return None
+            if u.type_id in (U.SIEGETANK, U.SIEGETANKSIEGED):
+                return 1
+            return 2 if u.is_flying else 0
+
+        def _live(self, army, foes):
+            from .fightsim import UNITS as _SIM_UNITS
+            out = []
+            for side, group in ((0, army), (1, foes)):
+                for u in group:
+                    nm = u.type_id.name.upper()
+                    if nm not in _SIM_UNITS:
+                        continue
+                    d = dict(name=nm, side=side, x=float(u.position.x),
+                             y=float(u.position.y),
+                             hp=float(u.health + u.shield),
+                             cd=float(u.weapon_cooldown) / 22.4, tag=u.tag)
+                    if nm == "MEDIVAC":
+                        d["energy"] = float(u.energy)
+                    if (BuffId.STIMPACK in u.buffs
+                            or BuffId.STIMPACKMARAUDER in u.buffs):
+                        d["stim"] = 5.0
+                    out.append(d)
+            return out
+
+        def _plan_step(self, army, foes, tc) -> set:
+            """Re-plan every 3 s from the live position, then: a unit
+            that is off its place in the plan, or has no enemy close,
+            walks to its place; everyone else fights by reflex."""
+            import numpy as _np
+            import torch as _torch
+            from .planner import Planner
+            from .fightsim import Sim
+            f = S.fight
+            if self.planner is None:
+                self.planner = Planner()
+            P = self.planner
+            enemies = self.enemy_units.filter(is_army)
+            if self.time - self._plan_t >= 3.0:
+                self._plan_t = self.time
+                live = self._live(army, enemies)
+                if (sum(1 for u in live if u["side"] == 0) >= 2
+                        and sum(1 for u in live if u["side"] == 1) >= 2):
+                    base = Sim(None, None, units=live, up_us=f.up_us,
+                               up_them=f.up_them, ctrl_us="machine", B=1,
+                               device="cuda" if _torch.cuda.is_available()
+                               else "cpu")
+                    warm = (self.cur_plan or {}).get("Y")
+                    res = P.plan(lambda B, seed: base.fork(
+                        0, B, jitter=0.15, seed=seed), warm=warm)
+                    self._plan_log.append(
+                        (round(self.time - S.t0, 1), bool(res["use_plan"]),
+                         round(res["margin"], 2),
+                         round(res["reflex_margin"], 2),
+                         round(res["seconds"], 1)))
+                    if res["use_plan"]:
+                        wp, leash = P.decode(res["plan"].view(1, -1))
+                        c0, cnt = _np.zeros((3, 2)), _np.zeros(3)
+                        for u in army:
+                            g = self._group(u)
+                            if g is not None:
+                                c0[g] += (u.position.x, u.position.y)
+                                cnt[g] += 1
+                        c0 /= _np.maximum(cnt, 1)[:, None]
+                        off = {u.tag: _np.array([u.position.x, u.position.y])
+                               - c0[self._group(u)]
+                               for u in army if self._group(u) is not None}
+                        self.cur_plan = dict(
+                            Y=res["plan"], wp=wp[0].numpy(),
+                            leash=leash[0].numpy(), c0=c0, off=off,
+                            t0=self.time)
+                        if os.environ.get("ARENA_DEBUG"):
+                            print(f"[plan] t={self.time - S.t0:.1f} "
+                                  f"{res['text']}  sim {res['margin']:+.2f} "
+                                  f"vs reflex {res['reflex_margin']:+.2f} "
+                                  f"({res['seconds']:.1f}s)")
+                    else:
+                        self.cur_plan = None
+            walkers = set()
+            pl = self.cur_plan
+            if pl is not None and enemies:
+                K = pl["wp"].shape[1]
+                a = min(max((self.time - pl["t0"]) / P.H * K, 0.0), K - 1e-6)
+                k0 = int(a)
+                pts = _np.concatenate([_np.zeros((3, 1, 2)), pl["wp"]], axis=1)
+                disp = pts[:, k0] + (a - k0) * (pts[:, k0 + 1] - pts[:, k0])
+                for u in army:
+                    g = self._group(u)
+                    o = pl["off"].get(u.tag)
+                    if g is None or o is None or u.type_id == U.SIEGETANKSIEGED:
+                        continue
+                    goal = pl["c0"][g] + disp[g] + o
+                    tether = float(_np.hypot(u.position.x - goal[0],
+                                             u.position.y - goal[1]))
+                    e = enemies.closest_to(u)
+                    rng = u.air_range if e.is_flying else u.ground_range
+                    close = u.distance_to(e) <= rng + u.radius + e.radius + 4.0
+                    if not (close and tether <= pl["leash"][g]):
+                        if tether > 0.4:
+                            u.move(Point2((float(goal[0]), float(goal[1]))))
+                        walkers.add(u.tag)
+            acted = self.mm.step(self, army, enemies, tc, skip_tags=walkers)
+            return set(acted) | walkers
+
         async def _finish(self, mine, theirs, t, quiet) -> None:
             f, rep = sched[S.i]
             end_us, end_them = comp_of(mine), comp_of(theirs)
@@ -780,6 +904,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                 "stalled": bool(quiet > 15.0), "retreated": self._retreated,
                 "stim_share": round(self._stim_seen
                                     / max(1, self._stim_possible), 3),
+                "plans": list(self._plan_log),
                 "margin": round(((v_them0 - v_them1) - (v_us0 - v_us1))
                                 / max(1, v_us0), 3),
             }
@@ -1037,6 +1162,7 @@ if __name__ == "__main__":
         f = Fight(key="ad hoc", ours=_parse(a[1]), theirs=_parse(a[2]),
                   posture=opt("--posture", "meet"),
                   up_us=int(opt("--up", "1")),
+                  up_them=int(opt("--up-them", "0")),
                   control=opt("--control", "bot"), them_key="ad hoc")
         tag = opt("--tag", "adhoc")
         os.makedirs(os.path.join(OUT, tag), exist_ok=True)

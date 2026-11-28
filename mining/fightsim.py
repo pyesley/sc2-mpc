@@ -208,20 +208,40 @@ class Sim:
                  ctrl_us: str = "commit", ctrl_them: str = "amove",
                  B: int = 1, device: Optional[str] = None, jitter: float = 0.25,
                  seed: int = 0, dt: float = DT, siege_s: float = 2.7,
-                 phase: float = 1.0, amove_repick: int = 1):
+                 phase: float = 1.0, amove_repick: int = 1,
+                 units: Optional[List[dict]] = None,
+                 kite_eff: float = 0.7):
+        """`units`, if given, replaces the arena layout with an explicit
+        position: a list of dicts with name, side (0 ours / 1 theirs),
+        x, y and optionally hp, cd, stim, energy - e.g. the live state
+        of a fight in a game. Ours must come first."""
         self.dev = dev = torch.device(device or (
             "cuda" if torch.cuda.is_available() and B >= 64 else "cpu"))
         self.B, self.dt, self.posture, self.siege_s = B, dt, posture, siege_s
         self.amove_repick = amove_repick
+        # share of the reload time a kiting unit really spends moving
+        # (the rest goes on turning round and winding up the shot).
+        # Fitted on the arena, Nov 28 2026: 30 Marines, 10 Marauders, 6
+        # Medivacs vs 22 Roaches, 12 Hydralisks with speed upgrades gave
+        # -0.07 in the game; the simulator said +0.30 with perfect
+        # kiting and -0.07 at 0.7 (and +0.79 against +0.80 without the
+        # Zerg upgrades).
+        self.kite_eff = kite_eff
         g = torch.Generator().manual_seed(seed)
         gap = {"meet": 26.0, "we_attack": 30.0, "column": 26.0,
                "they_attack": 30.0, "waves": 38.0}[posture]
-        ours = dict(ours)
+        ours = dict(ours or {})
         if posture == "they_attack" and "SIEGETANK" in ours:
             ours["SIEGETANKSIEGED"] = ours.pop("SIEGETANK")
-        lay = (_layout(ours, (-gap / 2, 0.0), +1.0, posture == "column")
-               + _layout(theirs, (gap / 2, 0.0), -1.0, False))
-        n_us = sum(ours.values())
+        if units is not None:
+            units = sorted(units, key=lambda u: u["side"])
+            lay = [(u["name"], float(u["x"]), float(u["y"])) for u in units]
+            n_us = sum(1 for u in units if u["side"] == 0)
+            jitter = 0.0 if jitter == 0.25 else jitter
+        else:
+            lay = (_layout(ours, (-gap / 2, 0.0), +1.0, posture == "column")
+                   + _layout(theirs, (gap / 2, 0.0), -1.0, False))
+            n_us = sum(ours.values())
         ups = [up_us if i < n_us else up_them for i in range(len(lay))]
         # every unit has two rows of numbers: as it walks, and sieged
         # (the same row twice for everything but a Siege Tank)
@@ -319,7 +339,32 @@ class Sim:
                          key=lambda i: self.names[i])
             for k, i in enumerate(idx):
                 self.release[i] = 14.0 * (k % 3)
+        if units is not None:                      # a live position
+            def col(key, default):
+                return torch.tensor([float(u.get(key, default[i]))
+                                     for i, u in enumerate(units)], device=dev)
+            self.hp = torch.minimum(col("hp", self.hp_max.tolist()),
+                                    self.hp_max)[None].repeat(B, 1)
+            if any("cd" in u for u in units):
+                self.cd = col("cd", [0.0] * N)[None].repeat(B, 1)
+            self.stim_t = col("stim", [0.0] * N)[None].repeat(B, 1)
+            self.energy = col("energy", self.energy[0].tolist())[
+                None].repeat(B, 1)
         self.home = self.pos.clone()
+        self.plan = None
+        # groups a plan moves: 0 ground fighters, 1 Siege Tanks, 2 air
+        # fighters (ours only; Medivacs follow the infantry by themselves)
+        grp = []
+        for i, nm in enumerate(self.names):
+            if i >= n_us or nm == "MEDIVAC":
+                grp.append(-1)
+            elif nm in ("SIEGETANK", "SIEGETANKSIEGED"):
+                grp.append(1)
+            elif UNITS[nm]["flying"]:
+                grp.append(2)
+            else:
+                grp.append(0)
+        self.grp = torch.tensor(grp, device=dev)
         self.v0 = [float(self.value[self.side == s].sum()) for s in (0, 1)]
         self._eye = torch.eye(N, dtype=torch.bool, device=dev)
         self._ar = torch.arange(N, device=dev)[None]
@@ -400,6 +445,31 @@ class Sim:
         d_t = D.gather(2, t3).squeeze(2)
         r_t = reach.gather(2, t3).squeeze(2)
         ok_t = inreach.gather(2, t3).squeeze(2)
+        # ── the plan: where each group should be now ────────────────
+        # A unit fights by reflex only while it is within its group's
+        # leash of its place in the plan and an enemy is close; otherwise
+        # it walks to its place - and a walking unit does not shoot.
+        follow = torch.zeros_like(alive)
+        mv_plan = None
+        if self.plan is not None:
+            wp, leash, H, t0, c0, off, on = self.plan
+            K = wp.shape[2]
+            a = min(max((self.t - t0) / H * K, 0.0), K - 1e-6)
+            k0 = int(a)
+            pts = torch.cat([torch.zeros_like(wp[:, :, :1]), wp], dim=2)
+            disp = pts[:, :, k0] + (a - k0) * (pts[:, :, k0 + 1]
+                                               - pts[:, :, k0])
+            gi = self.grp.clamp(min=0)
+            goal = (c0 + disp)[:, gi] + off
+            to = goal - pos
+            tether = to.norm(dim=-1)
+            r_near = reach.gather(2, near[:, :, None]).squeeze(2)
+            engage = has & (dmin <= r_near + 4.0) & (tether <= leash[:, gi])
+            follow = (self.grp >= 0)[None] & alive & ~engage & on[:, None]
+            mv_plan = to / tether.clamp(min=1e-3)[:, :, None]
+            walking = follow & (tether > 0.4)
+        else:
+            walking = follow
         # ── Stim ────────────────────────────────────────────────────
         cost = self.stim_cost[None]
         do_stim = (self.p_stim[None] & self.stimmable[None] & alive & has
@@ -410,7 +480,8 @@ class Sim:
                                   self.stim_t)
         stimmed = self.stim_t > 0
         # ── fire ────────────────────────────────────────────────────
-        fire = acting & has & ok_t & (self.cd <= 0) & ~self.bane[None]
+        fire = (acting & has & ok_t & (self.cd <= 0) & ~self.bane[None]
+                & ~walking)
         sel = torch.zeros(B, N, N, device=dev)
         sel.scatter_(2, t3, 1.0)
         shot = sel * dmg * fire[:, :, None]
@@ -482,12 +553,16 @@ class Sim:
                 & (r_n > rev + 0.75) & (dmin < r_n - 0.4)
                 & (spd >= 0.95 * spd_n))
         full = (spd * dt)[:, :, None]
-        move = torch.where(kite[:, :, None], -unit * full, move)
+        move = torch.where(kite[:, :, None], -unit * full * self.kite_eff,
+                           move)
         # dive: in under a sieged tank's gun
         dive = (self.p_dive[None] & reloading & has & self.ground[None]
                 & sg.gather(1, near)
                 & (dmin > self.radius[None] + self.radius[near] + 0.6))
         move = torch.where(dive[:, :, None], unit * full, move)
+        if mv_plan is not None:
+            stepp = torch.minimum(tether, spd * dt)[:, :, None]
+            move = torch.where(follow[:, :, None], mv_plan * stepp, move)
         # Medivacs: stay with their own infantry, a little behind it
         if bool(self.medic.any()):
             for s in (0, 1):
@@ -523,9 +598,9 @@ class Sim:
             move = torch.where(ours[:, :, None], homev, move)
             still = ((self.side == 1) & (self.release > self.t))[None].expand(
                 B, N)
-            has_or_home = has | ours
+            has_or_home = has | ours | follow
         else:
-            has_or_home = has
+            has_or_home = has | follow
         still = (still | sg | (self.morph > 0) | (self.speed <= 0)[None]
                  | ~alive | (~has_or_home & ~self.medic[None]))
         move = torch.where(still[:, :, None], torch.zeros_like(move), move)
@@ -555,6 +630,71 @@ class Sim:
         self.t_end = torch.where(newly, torch.full_like(self.t_end, self.t),
                                  self.t_end)
         self.done = self.done | over_now
+
+    N_GROUPS = 3
+
+    def set_plan(self, wp: torch.Tensor, leash: torch.Tensor,
+                 horizon: float, on: Optional[torch.Tensor] = None) -> None:
+        """wp (B, 3, K, 2): where each group's centre should be, as a
+        displacement from where it is now, at K evenly spaced times up
+        to `horizon` seconds. leash (B, 3): how far from its place a
+        unit may go to fight."""
+        G = self.N_GROUPS
+        c0 = torch.zeros(self.B, G, 2, device=self.dev)
+        for g in range(G):
+            m = (self.alive & (self.grp == g)[None])
+            c0[:, g] = (self.pos * m[:, :, None]).sum(dim=1) / m.sum(
+                dim=1, keepdim=True).clamp(min=1)
+        off = self.pos - c0[:, self.grp.clamp(min=0)]
+        if on is None:                      # which copies follow a plan
+            on = torch.ones(self.B, dtype=torch.bool)
+        self.plan = (wp.to(self.dev), leash.to(self.dev), float(horizon),
+                     self.t, c0, off, on.to(self.dev))
+
+    def soft_margin(self) -> torch.Tensor:
+        """Margin that also credits damage done to units still alive:
+        value x remaining health, both sides, over our starting value."""
+        frac = (self.hp / self.hp_max[None]).clamp(0.0, 1.0) * self.alive
+        v = [(self.value[None] * frac * (self.side == s)[None]).sum(dim=1)
+             for s in (0, 1)]
+        if not hasattr(self, "_soft0"):
+            return torch.zeros(self.B, device=self.dev)
+        return ((self._soft0[1] - v[1]) - (self._soft0[0] - v[0])) / \
+            self._soft0[0].clamp(min=1.0)
+
+    def mark(self) -> None:
+        """Remember the position now as the zero of soft_margin."""
+        frac = (self.hp / self.hp_max[None]).clamp(0.0, 1.0) * self.alive
+        self._soft0 = [(self.value[None] * frac * (self.side == s)[None]
+                        ).sum(dim=1) for s in (0, 1)]
+
+    _STATE = ("pos", "hp", "alive", "cd", "stim_t", "slow_t", "morph", "sg",
+              "energy", "hold", "home")
+
+    def fork(self, b: int, B: int, jitter: float = 0.0,
+             seed: int = 0) -> "Sim":
+        """B copies of fight number b as it stands now (for look-ahead)."""
+        import copy
+        f = copy.copy(self)
+        for k in self._STATE:
+            x = getattr(self, k)[b:b + 1]
+            setattr(f, k, x.repeat(B, *([1] * (x.dim() - 1))).clone())
+        if jitter > 0:
+            g = torch.Generator().manual_seed(seed)
+            f.pos = f.pos + jitter * torch.randn(
+                B, self.N, 2, generator=g).to(self.dev)
+        f.B = B
+        f.done = torch.zeros(B, dtype=torch.bool, device=self.dev)
+        f.t_end = torch.full((B,), float("nan"), device=self.dev)
+        f.plan = None
+        for k in ("_soft0",):
+            if hasattr(f, k):
+                delattr(f, k)
+        return f
+
+    def advance(self, seconds: float) -> None:
+        for _ in range(int(round(seconds / self.dt))):
+            self.step()
 
     def dmg_s_any(self) -> torch.Tensor:
         """A sieged tank's shell on any ground unit near its target,
