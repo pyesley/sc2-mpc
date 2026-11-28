@@ -49,8 +49,11 @@ where it stands), a damage table per pair of unit types, and a ledger
 of damage already promised to each enemy this step. Per-unit memory
 (last health, "stepping back until") is keyed by unit tag.
 
-The bot uses it when W_MICRO_MACHINE=1 (off by default until a
-full-game batch supports it).
+The bot uses it by default; W_MICRO_MACHINE=0 goes back to the old
+fight control. 440 games against Harder (Nov 28 2026, rounds 3-6):
+145 of 176 won with it against 119 of 176 without (p = 0.002); with
+the regroup rule (W_ALLOUT_RECALL) 76 of 88 against 57 of 88 for
+neither.
 """
 
 from __future__ import annotations
@@ -84,7 +87,7 @@ _NO_CONTROL = {U.SIEGETANK, U.SIEGETANKSIEGED, U.WIDOWMINEBURROWED,
 
 
 def enabled() -> bool:
-    return os.environ.get("W_MICRO_MACHINE", "0") == "1"
+    return os.environ.get("W_MICRO_MACHINE", "1") == "1"
 
 
 def _on(name: str) -> bool:

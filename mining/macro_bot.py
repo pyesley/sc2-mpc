@@ -447,7 +447,7 @@ class MacroBot(BotAI):
                 # not wait at home for ever on an enemy estimate that
                 # only ever grows, so at 190 supply it goes.
                 engage = ev.is_engage() or (
-                    float(os.environ.get("W_ALLOUT_RECALL", "0") or 0) > 0
+                    float(os.environ.get("W_ALLOUT_RECALL", "0.5") or 0) > 0
                     and self.supply_used >= 190)
                 # Look before leaping: scan the enemy main, then let the
                 # gate re-evaluate against what the scan showed.

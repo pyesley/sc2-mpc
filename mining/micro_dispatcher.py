@@ -71,7 +71,7 @@ class MicroDispatcher:
         if not my_army:
             return set()
 
-        # ── Machine micro (W_MICRO_MACHINE=1, off by default): per-unit
+        # ── Machine micro (on by default, W_MICRO_MACHINE=0 off): per-unit
         # control of the units that have an enemy within reach
         # (mining/micro_machine.py). Units it does not take are left to
         # the caller's attack-move.

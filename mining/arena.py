@@ -501,6 +501,10 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     # "bot" = the fight control as it runs in games today (no Stim);
     # "bot+stim" = the same with W_SMPC_STIM=1
     os.environ["W_SMPC_STIM"] = "1" if control == "bot+stim" else "0"
+    # The arena calls the machine controller itself (self.mm); the
+    # dispatcher must stay on the old route so that "bot" keeps meaning
+    # the fight control without it.
+    os.environ["W_MICRO_MACHINE"] = "0"
     # "machine" = mining/micro_machine.py; "machine-kite-rotate" runs it
     # with those parts switched off
     # "plan" = the machine controller steered by the model-based

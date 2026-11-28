@@ -357,16 +357,18 @@ class Strategy:
         elif p.mode == "all_in":
             k["W_ATTACK_RATIO"] = str(p.attack_ratio or 0.0)
             k["W_CLIFF_GUARD_DISABLE"] = "1"
-            # W_ALLOUT_RECALL=0.5 on the launch line: a max-out attack
-            # that has lost half its army is called home and goes again
-            # as one group. Default 0 = never recalled. 490 games of 18+
+            # W_ALLOUT_RECALL (0.5): a max-out attack that has lost
+            # half its army is called home and goes again as one group.
+            # 0 = never recalled (the behaviour until Nov 28 2026; 76 of
+            # 88 against Harder with recall and the per-unit controller,
+            # 57 of 88 with neither). 490 games of 18+
             # minutes (Nov 28 2026): one launch and no recall after
             # all_out; in the 329 losses the army fell from 63 to 37
             # units within two minutes and stayed there for ten while
             # the bank grew to 7,000, and 45% of its fights were five of
             # ours or fewer against a group.
             k["W_RECALL_FRACTION"] = str(p.recall_fraction or float(
-                _LAUNCH_ENV.get("W_ALLOUT_RECALL", "0") or 0))
+                _LAUNCH_ENV.get("W_ALLOUT_RECALL", "0.5") or 0))
         elif p.attack_ratio is not None:
             k["W_ATTACK_RATIO"] = str(p.attack_ratio)
         if p.recall_fraction is not None and p.mode != "all_in":
