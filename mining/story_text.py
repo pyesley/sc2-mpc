@@ -711,6 +711,29 @@ def build_decisions(s) -> List[dict]:
                               "see"}.get(e.get("why"), e.get("why", ""))
         add(e["t"], "SCAN", f"Scanner sweep at ({e['xy'][0]:.0f}, "
             f"{e['xy'][1]:.0f}), {s.lm.where(e['xy'], e['t'])}: {why}.")
+    # hidden enemies (mining/detection.py): first sighting, each sweep
+    # on a unit we could not target, and the turrets as one line
+    det = g.by.get("detect", [])
+    for e in det:
+        nm = str(e.get("unit", "")).replace("BURROWED", " (burrowed)").title()
+        if e.get("what") == "seen":
+            add(e["t"], "DETECT", f"Hidden threat first seen: {nm}. From "
+                f"now on a Missile Turret goes up at every mineral line "
+                f"and the Orbitals keep a scan in reserve.")
+        elif e.get("what") == "scan":
+            add(e["t"], "DETECT", f"Scanner sweep on {e.get('n_hidden', 1)} "
+                f"hidden {nm} at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}), "
+                f"{s.lm.where(e['xy'], e['t'])}, with {e.get('shooters', '?')} "
+                f"of our units close enough to shoot.")
+    tur = [e for e in det if e.get("what") == "turret"]
+    if tur:
+        add(tur[0]["t"], "DETECT", f"{len(tur)} Missile Turrets ordered "
+            f"against hidden units between {mmss(tur[0]['t'])} and "
+            f"{mmss(tur[-1]['t'])}.")
+    for e in g.by.get("race_timing", []):
+        if e.get("hold"):
+            add(e["t"], "TIMING", f"Enemy is Protoss: no attack before "
+                f"12:00 unless the army is maxed out (W_RACE_TIMING).")
     hunts = [e for e in scans if e.get("why") == "hunt"]
     if hunts:
         add(hunts[0]["t"], "SCAN",

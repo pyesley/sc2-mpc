@@ -1082,6 +1082,11 @@ def page_intel(doc: Doc):
     for e in g.by.get("scan", []):
         srow.append([mmss(e["t"]), "scan", s.lm.where(e["xy"], e["t"])
                      .replace("at the ", ""), e.get("why", "")])
+    for e in g.by.get("detect", []):
+        if e.get("what") == "scan":
+            srow.append([mmss(e["t"]), "scan", s.lm.where(e["xy"], e["t"])
+                         .replace("at the ", ""),
+                         "hidden " + str(e.get("unit", "")).title()[:14]])
     srow.sort(key=lambda r: (int(r[0].split(":")[0]) * 60
                              + int(r[0].split(":")[1])))
     killed = sum(1 for e in g.by.get("scout_outcome", [])
