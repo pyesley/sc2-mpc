@@ -36,6 +36,10 @@ What it does (W_RAID=1; the Strategy record's Posture.raid sets it):
              from enemy units and static defence remembered elsewhere. A
              Scanner Sweep checks the base before the party commits.
   strike     workers first, then the town hall once no worker is left.
+             With W_RAID_KILL_BASE=1 the town hall comes first and the
+             party stays for it: it only leaves for an enemy force as
+             big as itself (half again as big once the town hall is
+             below half health).
   leave      as soon as enemy army value within W_RAID_FLEE_R (13) of the
              party reaches W_RAID_FLEE_RATIO (0.6) of the party's own, or
              the party has lost more than half its value. Leaving is a
@@ -75,6 +79,7 @@ import os
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+from sc2.ids.ability_id import AbilityId
 from sc2.ids.unit_typeid import UnitTypeId
 from sc2.position import Point2
 
@@ -153,6 +158,15 @@ class Raid:
         # tag -> [name, x, y, t, is_worker]
         self.seen: Dict[int, list] = {}
         self.n_raids = 0
+        self.bases_killed = 0
+        # Widow Mines sent to the enemy's likely next bases
+        self._mine_spot: Dict[int, Point2] = {}
+        self._mine_wp: Dict[int, tuple] = {}
+        self._mine_planted: Dict[int, Point2] = {}
+        self.mines_made = 0
+        self.mine_kills = 0
+        self._mine_t = -1e9
+        self._th_was_alive = False
 
     # ── helpers ──────────────────────────────────────────────────────
     @property
@@ -222,6 +236,17 @@ class Raid:
                 self._log("lookout", event="lost", target=self._xy(lk["pos"]),
                           at_target=bool(near))
                 continue
+            if tag in self._mine_spot or tag in self._mine_planted:
+                spot = self._mine_planted.pop(tag, None)
+                self._mine_spot.pop(tag, None)
+                self._log("mine", event="lost", planted=spot is not None)
+                continue
+            if rec is not None and self._mine_planted and any(
+                    math.hypot(rec[1] - q.x, rec[2] - q.y) < 7
+                    for q in self._mine_planted.values()):
+                self.mine_kills += 1
+                self._log("mine", event="kill", victim=rec[0],
+                          worker=bool(rec[4]))
             if tag in self.tags:
                 self.tags.discard(tag)
                 self.lost += 1
@@ -539,6 +564,79 @@ class Raid:
                     self._warned = True
                     print(f"[RAID] pathfind failed: {type(e).__name__}: {e}")
         return wp
+
+    # ── Widow Mines at the enemy's next bases ────────────────────────
+    def _mines_step(self) -> None:
+        """W_RAID_MINES=n: keep n Widow Mines burrowed on the mineral
+        lines of the expansion sites the enemy is likely to take next
+        (user's idea, Nov 2026). A burrowed mine is invisible without
+        detection, sees 7 tiles, and its missile kills the first workers
+        to arrive. Expert Terran raids where a Widow Mine did the
+        killing: 4.2 workers per incident for 1.3 mines lost."""
+        want = int(_f("W_RAID_MINES", "0"))
+        if want <= 0:
+            return
+        bot = self.bot
+        now = float(bot.time)
+        if now < _f("W_RAID_MINES_FROM", "270") or now - self._mine_t < 0.7:
+            return
+        self._mine_t = now
+        walking = bot.units(UnitTypeId.WIDOWMINE)
+        down = bot.units(UnitTypeId.WIDOWMINEBURROWED)
+        total = (walking.amount + down.amount
+                 + bot.already_pending(UnitTypeId.WIDOWMINE))
+        dfn = getattr(bot, "defense", None)
+        if (total < want
+                and self.mines_made < int(_f("W_RAID_MINES_TOTAL", "8"))
+                and not (dfn is not None and dfn.level >= 2)):
+            for fac in bot.structures(UnitTypeId.FACTORY).ready.idle:
+                if (bot.can_afford(UnitTypeId.WIDOWMINE)
+                        and bot.supply_left >= 2):
+                    fac.train(UnitTypeId.WIDOWMINE)
+                    self.mines_made += 1
+                    break
+        for m in down:
+            if m.tag not in self._mine_planted:
+                self._mine_planted[m.tag] = m.position
+                self._log("mine", event="planted", xy=self._xy(m.position))
+        taken = {self._key(p) for p in self._mine_spot.values()}
+        for m in walking:
+            spot = self._mine_spot.get(m.tag)
+            if spot is None:
+                spot = self._next_mine_spot(taken)
+                if spot is None:
+                    continue
+                self._mine_spot[m.tag] = spot
+                taken.add(self._key(spot))
+                self._log("mine", event="sent", xy=self._xy(spot))
+            if m.distance_to(spot) < 1.5:
+                m(AbilityId.BURROWDOWN_WIDOWMINE)
+                continue
+            wp, t = self._mine_wp.get(m.tag, (None, -1e9))
+            if wp is None or now - t > 1.5:
+                wp = self._compute_wp(m.position, spot)
+                self._mine_wp[m.tag] = (wp, now)
+            m.move(wp)
+
+    def _next_mine_spot(self, taken: set) -> Optional[Point2]:
+        """Mineral line of the untaken expansion site nearest the enemy
+        main that has no mine yet."""
+        bot = self.bot
+        main = bot.enemy_start_locations[0]
+        ours = [th.position for th in bot.townhalls] or [bot.start_location]
+        known = [b["pos"] for b in self.bases()]
+        sites = sorted(bot.expansion_locations_list,
+                       key=lambda p: p.distance_to(main))
+        for p in sites[1:int(_f("W_RAID_MINE_SITES", "7")) + 1]:
+            if min(p.distance_to(o) for o in ours) < 25:
+                continue
+            if any(p.distance_to(k) < 6 for k in known):
+                continue                       # already a base
+            spot = self._mineral_line(p)
+            if self._key(spot) in taken:
+                continue
+            return spot
+        return None
 
     # ── lookouts: single Marines on reconnaissance ───────────────────
     def _look_targets(self, exclude: set) -> List[Tuple[Point2, str]]:
@@ -873,6 +971,12 @@ class Raid:
         now = float(bot.time)
         self._remember()
         self._manage_lookouts(my_army)
+        try:
+            self._mines_step()
+        except Exception as e:
+            if not getattr(self, "_mine_warned", False):
+                self._mine_warned = True
+                print(f"[RAID] mines raised {type(e).__name__}: {e}")
 
         if self.state == IDLE:
             why = self._pending_redirect
@@ -928,12 +1032,29 @@ class Raid:
         self._near = near
 
         if self.state in (TRAVEL, STRIKE):
-            if near >= _f("W_RAID_FLEE_RATIO", "0.6") * value and near > 0:
+            flee_ratio = _f("W_RAID_FLEE_RATIO", "0.6")
+            loss_frac = (_f("W_RAID_LOSS_FRAC", "0.75")
+                         if self.mode == "detach"
+                         else _f("W_RAID_LOSS_FRAC_ARMY", "0.6"))
+            if _on("W_RAID_KILL_BASE") and self.state == STRIKE:
+                # Stay to kill the base (W_RAID_KILL_BASE=1): killed
+                # workers are replaced within a minute, a dead town hall
+                # costs 400 minerals, ~100 s and every worker's mining
+                # there. So once at the mineral line the party only
+                # leaves for a force as big as itself, and for nothing
+                # short of half again its size once the town hall is
+                # below half health.
+                flee_ratio = _f("W_RAID_KILL_FLEE_RATIO", "1.0")
+                loss_frac = _f("W_RAID_KILL_LOSS_FRAC", "0.5")
+                th = self._town_hall()
+                if th is not None:
+                    hp = (th.health + th.shield) / max(
+                        1.0, th.health_max + th.shield_max)
+                    if hp < 0.5:
+                        flee_ratio = _f("W_RAID_KILL_FINISH_RATIO", "1.5")
+            if near >= flee_ratio * value and near > 0:
                 self._flee("enemy army arrived", near=near, value=value)
-            elif value < (_f("W_RAID_LOSS_FRAC", "0.75")
-                          if self.mode == "detach"
-                          else _f("W_RAID_LOSS_FRAC_ARMY", "0.6")
-                          ) * self.launch_value:
+            elif value < loss_frac * self.launch_value:
                 self._flee("losses", near=near, value=value)
 
         if self.state == TRAVEL:
@@ -958,6 +1079,7 @@ class Raid:
                     self._retarget("nothing at this site")
                 else:
                     self.state = STRIKE
+                    self._th_was_alive = False
                     self._last_no_worker_t = -1e9
                     self._log("arrive", target=self._xy(self.target),
                               n=int(party.amount),
@@ -969,6 +1091,11 @@ class Raid:
             workers = any(e.type_id.name in _WORKERS
                           and e.distance_to(self.target) < 14
                           for e in bot.enemy_units)
+            if not th_alive and getattr(self, "_th_was_alive", False):
+                self.bases_killed += 1
+                self._log("base_killed", target=self._xy(self.target),
+                          n=int(party.amount))
+            self._th_was_alive = th_alive
             if not th_alive and not workers:
                 self._retarget("base destroyed")
         elif self.state == FLEE:
@@ -984,6 +1111,15 @@ class Raid:
                 if pick is not None:
                     self._goto(pick, "after fleeing")
         return set(self.tags) | set(self.lookouts)
+
+    def _town_hall(self):
+        if self.target is None:
+            return None
+        for st in self.bot.enemy_structures:
+            if (st.type_id.name in _TOWNHALL
+                    and st.distance_to(self.target) < 8):
+                return st
+        return None
 
     def _goto(self, pick, why: str) -> None:
         pos, kind, info = pick
@@ -1055,10 +1191,13 @@ class Raid:
             ths = [s for s in bot.enemy_structures
                    if s.type_id.name in _TOWNHALL
                    and s.distance_to(self.target) < 8]
+            kill = _on("W_RAID_KILL_BASE")
             for u in party:
                 if not (due or u.is_idle):
                     continue
-                if workers:
+                if kill and ths:
+                    u.attack(ths[0])      # the town hall first
+                elif workers:
                     w = min(workers, key=lambda e: e.distance_to(u))
                     u.attack(w)
                 elif ths:
