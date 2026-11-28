@@ -71,6 +71,26 @@ class MicroDispatcher:
         if not my_army:
             return set()
 
+        # ── Machine micro (W_MICRO_MACHINE=1, off by default): per-unit
+        # control of the units that have an enemy within reach
+        # (mining/micro_machine.py). Units it does not take are left to
+        # the caller's attack-move.
+        from . import micro_machine
+        if micro_machine.enabled():
+            if getattr(self, "_mm", None) is None:
+                self._mm = micro_machine.MachineMicro()
+            foes = enemy_units if enemy_units is not None else bot.enemy_units
+            try:
+                acted = self._mm.step(bot, my_army, foes, target,
+                                      skip_tags=skip_tags)
+            except Exception as e:
+                print(f"[MACHINE] step raised {type(e).__name__}: {e}")
+                return set()
+            for tag in acted:
+                self._last_acted_by_unit[tag] = "machine"
+            self._last_phase = "MACHINE"
+            return acted
+
         # ── SMPC route: hierarchical controller (W_USE_SMPC=1) ──
         # When enabled, bypass the phase machine entirely. SMPC
         # samples actions, rolls forward via Lanchester sim, picks the

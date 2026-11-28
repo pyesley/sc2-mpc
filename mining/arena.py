@@ -123,6 +123,7 @@ def _ours() -> Dict[str, Dict[str, int]]:
         "marauders":        fit({"MARAUDER": 1}, B),
         "marine+marauder":  fit({"MARINE": 1, "MARAUDER": 1}, B),
         "marauder+medivac": fit({"MARAUDER": 0.75, "MEDIVAC": 0.25}, B),
+        "marines+medivac":  fit({"MARINE": 0.75, "MEDIVAC": 0.25}, B),
         "bio+medivac":      fit({"MARINE": 0.4, "MARAUDER": 0.35,
                                  "MEDIVAC": 0.25}, B),
         "bio+tanks":        fit({"MARINE": 0.35, "MARAUDER": 0.3,
@@ -230,6 +231,63 @@ def hypotheses() -> List[Hypothesis]:
                        "roach", zerg["roach"], ("meet",), up_us=1,
                        control="commit")),
         where=("meet",)))
+    plain = ("marines", "marine+marauder", "marauders")
+    medic = ("marines+medivac", "bio+medivac", "marauder+medivac")
+    for nm, ctrls, claim in (
+            ("medivac_stim", ("commit", "bot+stim"),
+             "With Stim in use, an infantry army that spends a quarter of "
+             "its value on Medivacs does better than the same value of "
+             "infantry alone - most clearly when it has to fight several "
+             "waves in a row."),
+            ("medivac_without_stim", ("amove",),
+             "Without Stim the same Medivacs are worth less (this is how "
+             "the bot has been fighting: Stim researched, never used).")):
+        fs: List[Fight] = []
+        for ctrl in ctrls:
+            for tk in ("roach+hydra", "AI at 10:00"):
+                fs += grid(plain + medic, tk, zerg[tk], ("meet", "waves"),
+                           control=ctrl)
+        H.append(Hypothesis(
+            name=nm, claim=claim,
+            why="Owner: Medivac plus Stim is the standard expert way to "
+                "fight with infantry. Stim costs 10 HP (Marine) or 20 "
+                "(Marauder) for +50% fire rate and speed; Medivacs give "
+                "the HP back, so the army can Stim every fight. Expert "
+                "Terrans keep about one Medivac per five infantry.",
+            fights=fs, better=medic, worse=plain, where=("meet", "waves")))
+    # how we fight, same armies: today's control, today's + Stim, plain
+    # attack-move + Stim, and the per-unit controller
+    std_armies = ("marine+marauder", "bio+medivac", "marauder+medivac",
+                  "marines+medivac", "bio+tanks")
+    fs = []
+    for ctrl in ("bot", "bot+stim", "commit", "machine"):
+        for tk in ("roach+hydra", "AI at 10:00", "ling+bane"):
+            fs += grid(std_armies, tk, zerg[tk], ("meet", "waves"),
+                       control=ctrl)
+    H.append(Hypothesis(
+        name="machine_micro",
+        claim="Per-unit control (Stim discipline, no-overkill focus fire, "
+              "step-and-shoot, kiting, Medivac handling, rotating the "
+              "wounded, Baneling splits) wins the same fights by more "
+              "than the control the bot uses today.",
+        why="Owner: manage the units the way only a fast computer can. "
+            "Today's control picks one action for the whole army and "
+            "never used Stim.",
+        fights=fs))
+    fs = []
+    for ctrl in ("machine", "machine-stim", "machine-focus",
+                 "machine-stutter", "machine-kite", "machine-medivac",
+                 "machine-rotate", "machine-split"):
+        for tk in ("roach+hydra", "AI at 10:00", "ling+bane"):
+            fs += grid(("bio+medivac", "marauder+medivac"), tk, zerg[tk],
+                       ("meet", "waves"), control=ctrl)
+    H.append(Hypothesis(
+        name="machine_parts",
+        claim="Each part of the per-unit controller earns its place: "
+              "switching it off lowers the result.",
+        why="A part that does not help is removed; nothing is kept on "
+            "faith.",
+        fights=fs))
     tvt = {
         "marine+marauder":  ours["marine+marauder"],
         "bio+medivac":      ours["bio+medivac"],
@@ -284,10 +342,21 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     from sc2.player import Bot
     from sc2.position import Point2
     from .micro_dispatcher import MicroDispatcher
+    from .micro_machine import MachineMicro
     from . import micro_primitives
     from .macro_bot import MacroBot
 
     up_us, up_them, control = fights[0].gid()
+    # "bot" = the fight control as it runs in games today (no Stim);
+    # "bot+stim" = the same with W_SMPC_STIM=1
+    os.environ["W_SMPC_STIM"] = "1" if control == "bot+stim" else "0"
+    # "machine" = mining/micro_machine.py; "machine-kite-rotate" runs it
+    # with those parts switched off
+    if control.startswith("machine"):
+        off = control.split("-")[1:]
+        for part in ("stim", "focus", "stutter", "kite", "medivac",
+                     "rotate", "split"):
+            os.environ["W_MM_" + part.upper()] = "0" if part in off else "1"
     sched = [(f, r) for f in fights for r in range(reps)]
 
     class Shared:
@@ -300,6 +369,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
         us_ready = False
         them_ready = False
         engaged = False
+        us_home = None
 
     S = Shared()
 
@@ -340,6 +410,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
         def __init__(self):
             super().__init__()
             self.micro = MicroDispatcher()
+            self.mm = MachineMicro()
             self._ups = 0
             self._stim_seen = 0
             self._stim_possible = 0
@@ -392,7 +463,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                 f, _ = sched[S.i]
                 S.fight = f
                 gap = {"meet": 26.0, "we_attack": 30.0,
-                       "they_attack": 30.0}[f.posture]
+                       "they_attack": 30.0, "waves": 38.0}[f.posture]
                 S.us_center = Point2((c.x - gap / 2, c.y))
                 S.them_center = Point2((c.x + gap / 2, c.y))
                 ours = dict(f.ours)
@@ -402,6 +473,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                 await self._spawn(f.theirs, S.them_center, 2, -1.0)
                 S.t0 = self.time
                 S.engaged = False
+                S.us_home = S.us_center
                 S.state = "SPAWN"
                 return
             mine = [u for u in self.units if is_army(u)]
@@ -434,8 +506,9 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     self._last_dmg_t = self.time
                 self._last_tot = tot
                 quiet = self.time - self._last_dmg_t
-                if (not mf or not tf or t > 120.0
-                        or (t > 20.0 and quiet > 15.0)):
+                waves = f.posture == "waves"
+                if (not mf or not tf or t > (170.0 if waves else 120.0)
+                        or (t > 20.0 and quiet > (32.0 if waves else 15.0))):
                     await self._finish(mine, theirs, t, quiet)
                     return
                 # stim bookkeeping
@@ -445,18 +518,48 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     if any(BuffId.STIMPACK in u.buffs
                            or BuffId.STIMPACKMARAUDER in u.buffs for u in bio):
                         self._stim_seen += 1
-                tc = centre(tf) or S.them_center
                 uc = centre(mf) or S.us_center
-                S.us_center, S.them_center = uc, tc
-                near = min((u.distance_to(tc) for u in mf), default=99.0)
-                if near < 16.0:
-                    S.engaged = True
+                tc = centre(tf) or S.them_center
                 army = self.units.filter(is_army)
-                if f.posture == "they_attack" and not S.engaged:
-                    return                      # we stand
+                medics = [u for u in army if u.type_id == U.MEDIVAC]
+                tick = iteration % 6 == 0
+                if waves:
+                    # we hold our ground and fight what comes
+                    close = [e for e in tf if e.distance_to(uc) < 18.0]
+                    S.us_center = uc
+                    if not close:
+                        for u in army:
+                            if u.type_id == U.MEDIVAC:
+                                if tick:
+                                    u.attack(uc)
+                            elif (u.distance_to(S.us_home) > 5.0
+                                  and (tick or u.is_idle)):
+                                u.attack(S.us_home)
+                        return
+                    tc = centre(close)
+                else:
+                    S.us_center, S.them_center = uc, tc
+                    near = min((u.distance_to(tc) for u in mf), default=99.0)
+                    if near < 16.0:
+                        S.engaged = True
+                    if not S.engaged:
+                        if f.posture == "they_attack":
+                            return              # we stand
+                        # walking in: one body, Medivacs behind it
+                        for u in army:
+                            if u.type_id == U.MEDIVAC:
+                                if tick:
+                                    u.move(uc)
+                            elif tick or u.is_idle:
+                                u.attack(tc)
+                        return
+                if os.environ.get("ARENA_DEBUG") and iteration % 6 == 0:
+                    print(f"[dbg] t={t:.1f} engaged={S.engaged} ours={len(mf)} "
+                          f"theirs={len(tf)} near={min((u.distance_to(tc) for u in mf), default=99):.1f} "
+                          f"phase={self.micro.last_phase()} quiet={quiet:.1f}")
                 tank_rule(self)
                 acted = set()
-                if f.control == "bot":
+                if f.control in ("bot", "bot+stim"):
                     try:
                         acted = self.micro.step(self, army, tc,
                                                 skip_tags=set())
@@ -466,13 +569,20 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     ph = str(self.micro.last_phase())
                     if "RETREAT" in ph.upper():
                         self._retreated = True
-                else:
+                elif f.control == "commit":
                     try:
-                        acted = micro_primitives.stim_on_contact(
+                        micro_primitives.stim_on_contact(
                             self, army, self.enemy_units.filter(is_army))
                     except Exception:
-                        acted = set()
-                    acted = set()               # stim does not replace the move
+                        pass
+                elif f.control.startswith("machine"):
+                    try:
+                        acted = self.mm.step(
+                            self, army, self.enemy_units.filter(is_army), tc)
+                    except Exception as e:
+                        if iteration % 50 == 0:
+                            print(f"[arena] machine micro raised "
+                                  f"{type(e).__name__}: {e}")
                 for u in army:
                     if u.tag in acted or u.type_id == U.SIEGETANKSIEGED:
                         continue
@@ -534,6 +644,8 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
         def __init__(self):
             super().__init__()
             self._ups = 0
+            self._wave: Dict[int, int] = {}
+            self._wave_trial = -1
 
         async def on_step(self, iteration: int):
             if iteration == 0:
@@ -559,9 +671,19 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             tgt = S.us_center
             if tgt is None:
                 return
+            released = None
+            if f.posture == "waves":
+                # three equal waves, 14 s apart
+                if self._wave_trial != S.i:
+                    self._wave_trial = S.i
+                    order = sorted(army, key=lambda u: (u.type_id.name, u.tag))
+                    self._wave = {u.tag: k % 3 for k, u in enumerate(order)}
+                released = int((self.time - S.t0) // 14.0)
             for u in army:
                 if u.type_id == U.SIEGETANKSIEGED:
                     continue
+                if released is not None and self._wave.get(u.tag, 0) > released:
+                    continue                    # this wave has not left yet
                 if u.is_idle or iteration % 6 == 0:
                     if u.type_id.name.upper() in NONFIGHTERS:
                         u.attack(S.them_center or tgt)
@@ -658,7 +780,9 @@ def report(tag: str) -> None:
                                     r["control"]) in sigs]
         cells = {}
         for r in mine:
-            cells.setdefault((r["them_key"], r["posture"], r["up_us"],
+            cells.setdefault((r["them_key"] + (" (upgraded)" if r["up_them"]
+                                               else ""),
+                              r["posture"], r["up_us"],
                               r["control"], r["key"]), []).append(r)
         blocks = sorted({k[:4] for k in cells})
         for b in blocks:
@@ -686,6 +810,25 @@ def report(tag: str) -> None:
                     f"{sum(r['retreated'] for r in rs):3d}/{len(rs)}")))
             for _, ln in sorted(lines, key=lambda x: -x[0]):
                 print(ln)
+        ctrls = sorted({r["control"] for r in mine})
+        if len(ctrls) > 1:
+            print("\n  by control (all armies and enemies of this set "
+                  "together)")
+            print(f"    {'control':18s} {'posture':12s} {'n':>4s} {'won':>5s} "
+                  f"{'margin':>7s} {'+/-':>5s} {'stim':>5s} {'retreats':>8s}")
+            for p in sorted({r["posture"] for r in mine}):
+                for c in ctrls:
+                    rs = [r for r in mine if r["control"] == c
+                          and r["posture"] == p]
+                    if not rs:
+                        continue
+                    m = [r["margin"] for r in rs]
+                    print(f"    {c:18s} {p:12s} {len(rs):4d} "
+                          f"{_mean([r['winner'] == 'us' for r in rs]):5.0%} "
+                          f"{_mean(m):+7.2f} "
+                          f"{1.96 * _sd(m) / math.sqrt(len(m)):5.2f} "
+                          f"{_mean([r['stim_share'] for r in rs]):5.2f} "
+                          f"{sum(r['retreated'] for r in rs):8d}")
         if h["better"] and h["worse"]:
             for p in (h["where"] or sorted({r["posture"] for r in mine})):
                 bt = [r["margin"] for r in mine if r["posture"] == p
