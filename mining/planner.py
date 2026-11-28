@@ -61,10 +61,10 @@ G = Sim.N_GROUPS
 
 
 class Planner:
-    def __init__(self, horizon: float = 9.0, K: int = 3, chains: int = 6,
-                 samples: int = 96, steps: int = 8, sigma_max: float = 1.0,
+    def __init__(self, horizon: float = 9.0, K: int = 3, chains: int = 4,
+                 samples: int = 64, steps: int = 6, sigma_max: float = 1.0,
                  sigma_min: float = 0.12, scale: float = 8.0,
-                 temp: float = 0.4, tail: float = 6.0, test: int = 48,
+                 temp: float = 0.4, tail: float = 36.0, test: int = 48,
                  risk: float = 0.5, seed: int = 0, min_gain: float = 0.05):
         self.H, self.K, self.C, self.S = horizon, K, chains, samples
         self.steps, self.smax, self.smin = steps, sigma_max, sigma_min
@@ -103,7 +103,16 @@ class Planner:
             sim.set_plan(wp, leash, self.H)
         sim.advance(self.H)
         sim.plan = None
-        sim.advance(self.tail)
+        # ... then reflexes until the fight is over (at most `tail`
+        # seconds). The first version stopped 6 s after the plan and
+        # scored the position; in the game it then chose to walk away
+        # from fights, because a half-finished retreat looks fine at
+        # 15 s and is a rout at 30.
+        steps = int(self.tail / sim.dt)
+        for k in range(steps):
+            sim.step()
+            if k % 8 == 7 and bool(sim.done.all()):
+                break
         return sim.soft_margin()
 
     def plan(self, make: Callable[[int, int], Sim],

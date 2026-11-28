@@ -540,6 +540,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             self.micro = MicroDispatcher()
             self.mm = MachineMicro()
             self.planner = None
+            self._contact = None
             self.cur_plan = None
             self._plan_t = -1e9
             self._plan_log = []
@@ -636,6 +637,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     self.cur_plan = None
                     self._plan_t = -1e9
                     self._plan_log = []
+                    self._contact = None
                     S.t0 = self.time
                     S.state = "FIGHT"
                 return
@@ -707,6 +709,18 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     print(f"[dbg] t={t:.1f} ours={comp_of(mine)} theirs={comp_of(theirs)} "
                           f"marine spread={_sp(mine):.1f} front gap={min((u.distance_to(tc) for u in mf), default=99):.1f} "
                           f"mm={getattr(self.mm, 'counts', {})}")
+                if self._contact is None:
+                    # the position when the fight starts, for fitting the
+                    # simulator on real positions (mining/fightsim.py fit)
+                    try:
+                        self._contact = dict(
+                            t=round(t, 2),
+                            units=[{k: (round(v, 2) if isinstance(v, float)
+                                        else v) for k, v in u.items()
+                                    if k != "tag"} for u in self._live(
+                                army, self.enemy_units.filter(is_army))])
+                    except Exception:
+                        self._contact = {}
                 tank_rule(self)
                 acted = set()
                 if f.control in ("bot", "bot+stim"):
@@ -792,6 +806,11 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                              cd=float(u.weapon_cooldown) / 22.4, tag=u.tag)
                     if nm == "MEDIVAC":
                         d["energy"] = float(u.energy)
+                        if os.environ.get("ARENA_DEBUG") and not getattr(
+                                self, "_dbg_energy", False):
+                            self._dbg_energy = True
+                            print(f"[dbg] medivac energy {u.energy} "
+                                  f"max {u.energy_max}")
                     if (BuffId.STIMPACK in u.buffs
                             or BuffId.STIMPACKMARAUDER in u.buffs):
                         d["stim"] = 5.0
@@ -816,6 +835,13 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                 live = self._live(army, enemies)
                 if (sum(1 for u in live if u["side"] == 0) >= 2
                         and sum(1 for u in live if u["side"] == 1) >= 2):
+                    if os.environ.get("ARENA_DUMP") and not getattr(
+                            self, "_dumped", False):
+                        self._dumped = True
+                        json.dump(dict(live=live, up_us=f.up_us,
+                                       up_them=f.up_them,
+                                       t=self.time - S.t0),
+                                  open(os.environ["ARENA_DUMP"], "w"))
                     base = Sim(None, None, units=live, up_us=f.up_us,
                                up_them=f.up_them, ctrl_us="machine", B=1,
                                device="cuda" if _torch.cuda.is_available()
@@ -905,6 +931,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                 "stim_share": round(self._stim_seen
                                     / max(1, self._stim_possible), 3),
                 "plans": list(self._plan_log),
+                "contact": self._contact or {},
                 "margin": round(((v_them0 - v_them1) - (v_us0 - v_us1))
                                 / max(1, v_us0), 3),
             }

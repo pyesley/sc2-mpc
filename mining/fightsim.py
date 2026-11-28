@@ -820,6 +820,64 @@ def check(tags: List[str], B: int = 12) -> None:
                                      "_fightsim_check.json"), "w"), indent=1)
 
 
+def fit(tags: List[str], B: int = 48) -> None:
+    """Replay arena fights from the REAL position at first contact and
+    see which value of each simulator parameter matches the game best.
+    (Fitting on the arena's tidy starting layout gave kite_eff 0.7; from
+    a real position the same fight needs about 0.)"""
+    rows = []
+    for tag in tags:
+        p = os.path.join(ROOT, "mining", "arena_results", tag, "trials.jsonl")
+        rows += [json.loads(l) for l in open(p)]
+    rows = [r for r in rows if r.get("contact", {}).get("units")
+            and r["control"] in ("amove", "commit", "machine")
+            and r["posture"] != "waves"]
+    cells: Dict[tuple, list] = {}
+    for r in rows:
+        k = (r["key"], r["them_key"], r["posture"], r["control"],
+             r["up_us"], r["up_them"])
+        cells.setdefault(k, []).append(r)
+    print(f"{len(rows)} fights with a recorded position, "
+          f"{len(cells)} distinct match-ups")
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    grid = (0.0, 0.15, 0.3, 0.5, 0.7, 1.0)
+    res = {ke: [] for ke in grid}
+    for k, rs in cells.items():
+        arena = sum(r["margin"] for r in rs) / len(rs)
+        for ke in grid:
+            ms = []
+            for r in rs[:3]:
+                un = [u for u in r["contact"]["units"] if u["name"] in UNITS]
+                base = Sim(None, None, units=un, up_us=k[4], up_them=k[5],
+                           ctrl_us=k[3], B=1, device=dev, kite_eff=ke)
+                f = base.fork(0, B, jitter=0.15, seed=5)
+                # what had already been lost before contact is in the
+                # arena's margin too, so count from the full armies
+                out = f.run(90.0)
+                v0u = sum(_value(n) * c for n, c in r["start_us"].items())
+                v0t = sum(_value(n) * c for n, c in r["start_them"].items())
+                m = ((v0t - out["v_them"]) - (v0u - out["v_us"])) / max(1, v0u)
+                ms.append(float(m.mean()))
+            res[ke].append((k, arena, sum(ms) / len(ms)))
+    print(f"\n  {'kite_eff':>8s} {'all':>18s} {'machine':>18s} "
+          f"{'machine, upgraded enemy':>26s} {'commit/amove':>18s}")
+
+    def mae(sel):
+        return (sum(abs(a - s) for _, a, s in sel) / len(sel), len(sel)) \
+            if sel else (float("nan"), 0)
+    for ke in grid:
+        allr = res[ke]
+        parts = [allr, [x for x in allr if x[0][3] == "machine"],
+                 [x for x in allr if x[0][3] == "machine" and x[0][5]],
+                 [x for x in allr if x[0][3] != "machine"]]
+        print(f"  {ke:8.2f} " + " ".join(
+            f"{mae(p_)[0]:10.3f} (n={mae(p_)[1]:3d})" for p_ in parts))
+    json.dump({str(ke): [(list(k), a, s_) for k, a, s_ in v]
+               for ke, v in res.items()},
+              open(os.path.join(ROOT, "mining", "arena_results",
+                                "_fightsim_fit.json"), "w"))
+
+
 def _parse(s: str) -> Dict[str, int]:
     out = {}
     for part in s.split(","):
@@ -843,6 +901,8 @@ if __name__ == "__main__":
                      up_us=int(opt("--up", "1")),
                      up_them=int(opt("--up-them", "0")))
         print(r)
+    elif cmd == "fit":
+        fit(a[1:])
     elif cmd == "check":
         check(a[1:] if len(a) > 1 else ["control"], B=64)
     elif cmd == "speed":
