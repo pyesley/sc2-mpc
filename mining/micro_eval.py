@@ -221,5 +221,12 @@ def evaluate_units(my_units, enemy_units) -> EvalResult:
 def evaluate_with_observation(my_units, observation_log) -> EvalResult:
     """When the actual enemy units aren't in vision, fall back to the
     observation-log's max-count history."""
-    enemy_flat = _expand_observed(observation_log.units)
+    # W_ENEMY_EST=memory: count enemy units seen and not known dead
+    # (ObservationLog.alive) instead of the largest count ever seen at
+    # once, which never comes down after we kill them.
+    if (os.environ.get("W_ENEMY_EST", "max") == "memory"
+            and hasattr(observation_log, "alive")):
+        enemy_flat = [n for n, _ in observation_log.alive.values()]
+    else:
+        enemy_flat = _expand_observed(observation_log.units)
     return evaluate(_names_from_units(my_units), enemy_flat)

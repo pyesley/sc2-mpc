@@ -136,6 +136,29 @@ class Approach:
         return enemy_units.filter(
             lambda e: not self.on_plateau(e.position))
 
+    def _body_center(self, my_army) -> Point2:
+        """Centre of the main body: the W_BODY_FRACTION (0.6) of the army
+        nearest the staging point.
+
+        The plain centroid includes every unit just produced at home. On
+        Simple64 that is 45 tiles away and barely matters; on a ladder
+        map (mains ~150 apart) it dragged the centroid back so far that
+        the army never "arrived" while production continued, and the
+        path was planned from a point behind the front. One maxed army
+        took 196 s from launch to assault (Acid Plant, Nov 2026) and the
+        game hit the 20-minute cap with one enemy building standing.
+        W_APPROACH_BODY=0 restores the plain centroid."""
+        if os.environ.get("W_APPROACH_BODY", "1") != "1":
+            return my_army.center
+        units = list(my_army)
+        if len(units) <= 4 or self.staging is None:
+            return my_army.center
+        units.sort(key=lambda u: u.distance_to(self.staging))
+        k = max(4, int(len(units) * _f("W_BODY_FRACTION", "0.6")))
+        body = units[:k]
+        return Point2((sum(u.position.x for u in body) / len(body),
+                       sum(u.position.y for u in body) / len(body)))
+
     def _waypoint(self, frm: Point2, goal: Point2) -> Point2:
         """Next point ~10 tiles along the cliff-avoiding path."""
         bot = self.bot
@@ -155,7 +178,7 @@ class Approach:
                 grid[dz & (grid < np.inf)] += cost
                 p = md.pathfind(start=frm, goal=goal, grid=grid)
                 if p and len(p) >= 2:
-                    q = p[min(10, len(p) - 1)]
+                    q = p[min(int(_f("W_PATH_AHEAD", "14")), len(p) - 1)]
                     wp = q if isinstance(q, Point2) else Point2(q)
             except Exception as e:
                 if not getattr(self, "_warned", False):
@@ -185,7 +208,7 @@ class Approach:
         if not self.ready or not my_army.exists:
             return raw_tgt, False
         bot = self.bot
-        c = my_army.center
+        c = self._body_center(my_army)
         prev_state = self.state
 
         if self.state == MARCH:

@@ -12,6 +12,11 @@ Env vars:
     MAP_NAME      default = Simple64
     MAX_PARALLEL  default = 22
     RUN_TIMEOUT   hard kill, sec per game, default = 420 (bot leaves by itself at W_WALL_LIMIT_S=300)
+    MAPS          comma list of maps, cycled
+    AI_BUILDS     comma list of built-in AI builds, cycled
+                  (RandomBuild|Rush|Timing|Power|Macro|Air)
+Game i gets difficulty/race i % n, map (i // n) % maps, build
+(i // (n * maps)) % builds, so every combination appears equally often.
 """
 
 from __future__ import annotations
@@ -32,8 +37,10 @@ SC2PATH_DEFAULT = "/home/pyesley/StarCraftII"
 
 def run_one(game_id: int, diff: str, race: str, map_name: str,
             sc2path: str, log_dir: str, extracted_dir: str,
-            timeout: int) -> dict:
+            timeout: int, ai_build: str = "") -> dict:
     env = os.environ.copy()
+    if ai_build:
+        env["AI_BUILD"] = ai_build
     env["SC2PATH"] = sc2path
     env["OPPONENT_DIFF"] = diff
     env["OPPONENT_RACE"] = race
@@ -278,6 +285,10 @@ def main():
     diffs = os.environ.get("DIFFS", "VeryEasy,Easy,Medium,Hard").split(",")
     races = os.environ.get("RACES", "Random").split(",")
     map_name = os.environ.get("MAP_NAME", "Simple64")
+    # MAPS=AcidPlantLE,CatalystLE alternates maps game by game so one
+    # batch is a fixed map mix (results differ a lot by map).
+    map_list = [m.strip() for m in os.environ.get("MAPS", "").split(",")
+                if m.strip()] or [map_name]
     max_parallel = int(os.environ.get("MAX_PARALLEL", "22"))
     timeout = int(os.environ.get("RUN_TIMEOUT", "420"))
     sc2path = os.environ.get("SC2PATH", SC2PATH_DEFAULT)
@@ -288,9 +299,12 @@ def main():
     races = [r.strip() for r in races if r.strip()]
     combos = list(product(diffs, races))
     configs = [(i, *combos[i % len(combos)]) for i in range(n_games)]
+    builds = [b.strip() for b in os.environ.get("AI_BUILDS", "").split(",")
+              if b.strip()] or [""]
+    nc, nm = len(combos), len(map_list)
 
     print(f"Launching {n_games} macro games, {max_parallel} parallel, "
-          f"map={map_name}, timeout={timeout}s")
+          f"maps={map_list}, timeout={timeout}s")
     print(f"  diffs={diffs}")
     print(f"  races={races}")
     t0 = time.time()
@@ -298,8 +312,9 @@ def main():
     results: List[dict] = []
     with ProcessPoolExecutor(max_workers=max_parallel) as ex:
         futures = {
-            ex.submit(run_one, i, d, r, map_name, sc2path,
-                      log_dir, extracted_dir, timeout): i
+            ex.submit(run_one, i, d, r, map_list[(i // nc) % nm], sc2path,
+                      log_dir, extracted_dir, timeout,
+                      builds[(i // (nc * nm)) % len(builds)]): i
             for (i, d, r) in configs
         }
         for fut in as_completed(futures):

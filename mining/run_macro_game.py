@@ -9,6 +9,8 @@ Env vars:
   LOG_DIR         default mining/logs
   EXTRACTED_DIR   default mining/extracted
   GAME_ID         tag for output files
+  AI_BUILD        RandomBuild|Rush|Timing|Power|Macro|Air (built-in AI's
+                  build; default RandomBuild)
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from __future__ import annotations
 import os
 
 from sc2 import maps
-from sc2.data import Race, Difficulty
+from sc2.data import AIBuild, Race, Difficulty
 from sc2.main import run_game
 from sc2.player import Bot, Computer
 
@@ -37,6 +39,13 @@ _DIFF = {
     "CheatMoney": Difficulty.CheatMoney,
     "CheatInsane": Difficulty.CheatInsane,
 }
+
+
+def _ai_build() -> AIBuild:
+    """AI_BUILD=Rush|Timing|Power|Macro|Air forces the built-in AI's
+    build (default: its own random choice)."""
+    name = os.environ.get("AI_BUILD", "RandomBuild").strip()
+    return getattr(AIBuild, name, AIBuild.RandomBuild)
 
 
 def _run_subdir(base: str, run_name: str) -> str:
@@ -92,7 +101,8 @@ def main():
         maps.get(map_name),
         [
             Bot(Race.Terran, bot),
-            Computer(_RACE[opp_race], _DIFF[opp_diff]),
+            Computer(_RACE[opp_race], _DIFF[opp_diff],
+                     ai_build=_ai_build()),
         ],
         realtime=False,
         save_replay_as=replay_path,

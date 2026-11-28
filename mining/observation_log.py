@@ -21,6 +21,7 @@ Test surface:
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
@@ -70,6 +71,11 @@ class ObservationLog:
     """
     structures: Dict[str, TypeObservation] = field(default_factory=dict)
     units: Dict[str, TypeObservation] = field(default_factory=dict)
+    # Tag memory: every enemy unit seen and not known to be dead,
+    # tag -> (type name, last seen). `units[...].max_count_seen` only
+    # ever goes up, so after we killed an army the attack gate still
+    # counted it (a 74-unit army sat at ratio 1.87 until supply 170).
+    alive: Dict[int, Tuple[str, float]] = field(default_factory=dict)
 
     # Derived signals — set by update() when first satisfied
     natural_taken_time: Optional[float] = None
@@ -113,6 +119,21 @@ class ObservationLog:
                     capture_positions=True)
         self._merge(self.units, bot.enemy_units, now,
                     capture_positions=False)
+        try:
+            for u in bot.enemy_units:
+                self.alive[u.tag] = (u.type_id.name, now)
+            for tag in (getattr(bot.state, "dead_units", None) or ()):
+                self.alive.pop(tag, None)
+            # A unit not seen for W_ENEMY_MEMORY_S (300) is forgotten:
+            # it may have died out of sight or morphed.
+            ttl = float(os.environ.get("W_ENEMY_MEMORY_S", "300"))
+            if self.alive and int(now) != getattr(self, "_alive_gc_t", -1):
+                self._alive_gc_t = int(now)
+                for tag in [t for t, (_, ts) in self.alive.items()
+                            if now - ts > ttl]:
+                    del self.alive[tag]
+        except Exception:
+            pass
         # Townhall position tracking: a single type (e.g. Hatchery) can
         # appear at multiple positions. _merge stores only one position
         # per type per tick, so we run a separate pass here that adds

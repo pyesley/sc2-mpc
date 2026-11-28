@@ -210,10 +210,23 @@ def solve_economy(state: EconomyState,
         n[UnitTypeId.MEDIVAC] + n[UnitTypeId.VIKINGFIGHTER] <=
         eff_starport_total * (H / UNIT_COSTS[UnitTypeId.MEDIVAC][3])
     )
+    # A building can always START one unit inside the horizon, however
+    # long that unit takes. The capacities below used H / build_time,
+    # and with H = 30 s that is 0.94 for a Siege Tank (32 s) and 0.70
+    # for a Banshee (43 s). The variables are integers, so one tech-lab
+    # Factory could never be given a tank: zero Siege Tanks in 132
+    # games (Nov 2026). W_LP_CAP_CEIL=0 restores the old arithmetic.
+    import os as _os
+    _ceil = _os.environ.get("W_LP_CAP_CEIL", "1") == "1"
+
+    def _cap(u):
+        per = H / UNIT_COSTS[u][3]
+        return max(1.0, per) if _ceil else per
+
     # Banshees: only from tech-lab starport.
     cons.append(
         n[UnitTypeId.BANSHEE] <=
-        state.n_starport_techlab * (H / UNIT_COSTS[UnitTypeId.BANSHEE][3])
+        state.n_starport_techlab * _cap(UnitTypeId.BANSHEE)
     )
     # Liberators: from any starport (reactor doubles); shares capacity
     # with Medivac/Viking — they all train at the starport.
@@ -227,7 +240,7 @@ def solve_economy(state: EconomyState,
     # produce (we only model Tank from factory in this LP).
     cons.append(
         n[UnitTypeId.SIEGETANK] <=
-        state.n_factory_techlab * (H / UNIT_COSTS[UnitTypeId.SIEGETANK][3])
+        state.n_factory_techlab * _cap(UnitTypeId.SIEGETANK)
     )
     # Tank requires existing factory tech-lab (not a planned one —
     # build time exceeds horizon).

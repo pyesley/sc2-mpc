@@ -53,6 +53,7 @@ class Game:
             by[e["kind"]].append(e)
         self.by = by
         self.gid = self.ev[0].get("game_id", os.path.basename(path)[:4])
+        self.map = self.ev[0].get("map", "?")
         out = by["outcome"]
         self.complete = bool(out)
         self.outcome = out[0]["outcome"] if out else "?"
@@ -84,22 +85,49 @@ class Game:
         st = self.at(t, "structs") or {}
         return sum(v for k, v in st.items() if k in CC_NAMES)
 
+    def _is_away(self, xy, t: float):
+        """A fight is 'at home' if it starts within HOME_RADIUS of ANY of
+        our bases at that time, not just the main. On Simple64 the two
+        are the same; on a ladder map a defence of the natural or third
+        was being counted as an attack."""
+        if not xy:
+            return None
+        pts = [c["pos"] for c in (self.at(t, "per_cc") or [])
+               if c.get("pos")]
+        if self.home:
+            pts.append(self.home)
+        if not pts:
+            return None
+        return min(math.dist(xy, p) for p in pts) >= HOME_RADIUS
+
     def _battles(self) -> List[dict]:
         starts = {e["battle_id"]: e for e in self.by["battle_start"]}
         ticks = defaultdict(list)
         for e in self.by["battle_tick"]:
             ticks[e["battle_id"]].append(e)
         res = []
-        for e in self.by["battle_end"]:
-            s = starts.get(e["battle_id"])
-            if not s:
-                continue
-            tk = ticks[e["battle_id"]]
-            away = None
-            if self.home and s.get("xy"):
-                away = math.dist(s["xy"], self.home) >= HOME_RADIUS
+        ended = {e["battle_id"]: e for e in self.by["battle_end"]}
+        for bid, s in starts.items():
+            e = ended.get(bid)
+            tk = ticks[bid]
             n_us = sum(s["us"].values())
-            lost = sum(e["us_killed"].values())
+            if e is not None:
+                t_end = e["t"]
+                lost = sum(e["us_killed"].values())
+                killed = sum(e["them_killed"].values())
+            elif tk:
+                # The game ended (or the log stopped) in the middle of
+                # this battle, so it never got an end record. It is very
+                # often the decisive one -- the last stand at home, or
+                # the assault that won -- and used to be dropped.
+                last = tk[-1]
+                t_end = last["t"]
+                lost = max(0, n_us - sum(last["us_alive"].values()))
+                killed = max(0, sum(s["them"].values())
+                             - sum(last["them_alive"].values()))
+            else:
+                continue
+            away = self._is_away(s.get("xy"), s["t"])
             dmg = sum(x["dmg_to_us"] for x in tk)
             has_terrain = any("us_h" in x for x in tk)
             dmg_trap = sum(
@@ -107,12 +135,12 @@ class Game:
                     x.get("unseen") or x["vis"] == 0
                     or x["vis_high"] * 2 >= x["vis"]))
             res.append(dict(
-                t=s["t"], t_end=e["t"], xy=s.get("xy"),
+                t=s["t"], t_end=t_end, xy=s.get("xy"), open=e is None,
                 away=away, n_us=n_us, lost=lost,
                 n_them_start=sum(s["them"].values()),
                 max_vis=max((x.get("vis", 0) for x in tk), default=None)
                 if has_terrain else None,
-                killed=sum(e["them_killed"].values()),
+                killed=killed,
                 dmg=dmg, dmg_trap=dmg_trap, has_terrain=has_terrain,
                 them=s["them"], verdict=s.get("pred_verdict", ""),
                 army_before=self.at(s["t"], "army") or n_us))
@@ -377,6 +405,11 @@ def summarize(games: List[Game], show_games: bool = False) -> dict:
           f"{len(wins)} wins / {len(losses)} losses "
           f"({100 * len(wins) / max(len(done), 1):.0f}%)")
     by_race = Counter((g.race, g.outcome == "WIN") for g, _ in diag)
+    by_map = Counter((g.map, g.outcome == "WIN") for g, _ in diag)
+    if len({g.map for g, _ in diag}) > 1:
+        print("by map: " + ", ".join(
+            f"{m} {by_map[(m, True)]}W/{by_map[(m, False)]}L"
+            for m in sorted({g.map for g, _ in diag})))
     print("by enemy race: " + ", ".join(
         f"{r} {by_race[(r, True)]}W/{by_race[(r, False)]}L"
         for r in sorted({g.race for g, _ in diag})))

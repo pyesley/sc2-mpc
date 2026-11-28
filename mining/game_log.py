@@ -405,15 +405,24 @@ class GameLog:
         })
 
     def emit_outcome(self, *, t: float, outcome: str,
-                      n_engagements: int, phase_history: List[str]) -> None:
-        """Last event in the file. outcome ∈ {WIN, LOSS, TIE}."""
-        self._write({
+                      n_engagements: int, phase_history: List[str],
+                      end_reason: Optional[str] = None,
+                      end_detail: Optional[Dict[str, Any]] = None) -> None:
+        """Last event in the file. outcome ∈ {WIN, LOSS, TIE}.
+        end_reason: victory | defeat | tie | resign | game_limit |
+        wall_limit (the last three are the bot leaving, scored LOSS)."""
+        row: Dict[str, Any] = {
             "kind": "outcome",
             "t": round(t, 1),
             "outcome": outcome,
             "n_engagements": int(n_engagements),
             "phase_history": list(phase_history),
-        })
+        }
+        if end_reason:
+            row["end_reason"] = end_reason
+        if end_detail:
+            row["end_detail"] = end_detail
+        self._write(row)
 
 
 # ── Helpers ────────────────────────────────────────────

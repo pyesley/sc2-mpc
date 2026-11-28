@@ -61,3 +61,6 @@ mining/narratives/
 *.so
 mining/pro_watch.jsonl
 mining/strategy_stats.json
+mining/stories/
+mining/records/
+mining/pro_defense.jsonl
