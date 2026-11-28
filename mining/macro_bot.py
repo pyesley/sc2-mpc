@@ -58,6 +58,7 @@ from . import openings
 from . import strategy as strategy_mod
 from . import defense as defense_mod
 from . import raid as raid_mod
+from . import responses as responses_mod
 
 
 def _summary(units: List[UnitSnapshot]) -> str:
@@ -197,7 +198,10 @@ class MacroBot(BotAI):
                     if k.startswith(("L3_", "W_OPT_", "W_PRIOR_",
                                       "W_TECH_", "W_RUSH_", "MACRO_PRIOR_",
                                       "SCOUT_", "W_DEF_", "W_RAMP_",
-                                      "W_WALL_", "W_RAX_", "AI_BUILD"))
+                                      "W_WALL_", "W_RAX_", "AI_BUILD",
+                                      "W_PROD_", "W_RAID", "W_MEDIVAC",
+                                      "W_ATTACK_", "W_GAME_LIMIT",
+                                      "W_NO_BIO", "W_TANK_", "W_RESP"))
                 }
                 self.game_log.emit_meta(
                     my_race=my_race,
@@ -289,6 +293,14 @@ class MacroBot(BotAI):
             await self._solve_and_apply_lp(phase)
             self.last_lp_solve_time = self.time
 
+        # Add-ons the expert way (W_PROD_EXPERT=1), before training so a
+        # building due an add-on is not given another unit first.
+        try:
+            self._expert_addons()
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] expert add-ons raised "
+                      f"{type(e).__name__}: {e}")
         # Layer 3: training (each step — uses cached LP plan)
         await self._train_from_plan()
 
@@ -306,6 +318,15 @@ class MacroBot(BotAI):
         except Exception as e:
             if iteration % 200 == 0:
                 print(f"[MACRO] raid update raised {type(e).__name__}: {e}")
+        # Responses to what the enemy has (mining/responses.py,
+        # W_RESPONSES=1): several can be active beside the strategy.
+        try:
+            if getattr(self, "responses", None) is None:
+                self.responses = responses_mod.Responses(self)
+            self.responses.step()
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] responses raised {type(e).__name__}: {e}")
         # Early-resign on hopeless army deficit. Saves wall-time during
         # diagnostic runs; we surrender once a sustained value gap proves
         # the game is effectively lost. on_end still fires → all reports
@@ -426,6 +447,20 @@ class MacroBot(BotAI):
                 if (ev.is_engage() and ev.ratio >= need
                         and intel.pre_attack_scan(self)):
                     pass
+                elif (ev.is_engage() and ev.ratio >= need
+                      and self._bio_into_tanks(my_army, near=False)):
+                    # known enemy tanks and nothing to answer them with:
+                    # the infantry stays home (W_NO_BIO_INTO_TANKS=1)
+                    if self.time - getattr(self, "_tank_hold_log_t", -1e9) > 30:
+                        self._tank_hold_log_t = float(self.time)
+                        if self.game_log is not None:
+                            self.game_log._write({
+                                "kind": "tank_hold",
+                                "t": round(float(self.time), 1),
+                                "army": int(my_army.amount),
+                                "enemy_tanks": getattr(self, "_tank_seen_n", 0),
+                                "answer": round(getattr(
+                                    self, "_tank_answer", 0.0), 1)})
                 elif ev.is_engage() and ev.ratio >= need:
                     self.attack_launched = True
                     if getattr(self, "_approach", None) is not None:
@@ -539,6 +574,8 @@ class MacroBot(BotAI):
                          and approach_mod.contain_enabled()
                          and ap.state == approach_mod.ASSAULT)
             guard_tags = None if committed else self._cliff_guard(my_army)
+            if guard_tags is None:
+                guard_tags = self._tank_refuse(my_army)
             try:
                 if guard_tags is None:
                     micro_acted_tags = self.micro.step(
@@ -717,6 +754,8 @@ class MacroBot(BotAI):
 
         # Raid orders go out after all other army control.
         try:
+            if getattr(self, "responses", None) is not None:
+                self.responses.act()
             if getattr(self, "raid", None) is not None:
                 self.raid.act()
         except Exception as e:
@@ -1593,6 +1632,9 @@ class MacroBot(BotAI):
                 UpgradeId.TERRANINFANTRYWEAPONSLEVEL2,
                 UpgradeId.TERRANINFANTRYARMORSLEVEL2,
             ]
+        rsp = getattr(self, "responses", None)
+        if rsp is not None:
+            plan_priority = rsp.research() + plan_priority
         await self._research_in_priority_order(plan_priority)
 
     def _active_race_plan_unconditional(self) -> Optional[RaceBuildPlan]:
@@ -1959,6 +2001,9 @@ class MacroBot(BotAI):
         else:
             target = self._scaled_target(target)
         target = self._fit_medivacs(target)
+        rsp = getattr(self, "responses", None)
+        if rsp is not None:
+            target, weights = rsp.adjust(target, weights)
         self._last_target = dict(target)
         # Track plan changes for the symbolic log
         if plan is not None and getattr(self, "_active_plan_name", None) != plan.name:
@@ -2031,12 +2076,14 @@ class MacroBot(BotAI):
                 print(f"[MACRO] LP-RUSH-FILTER at t={self.time:.0f}s "
                       f"removed CC from build queue")
         build_structs = self._cap_production(build_structs)
+        build_structs = self._expert_structures(build_structs)
         ordered = sorted(build_structs,
                          key=lambda s: -priority.get(s, 0))
         for s in ordered:
             await self._build_structure(s)
-        for a in self.lp_decision.build_addons:
-            self._build_addon(a)
+        if os.environ.get("W_PROD_EXPERT", "0") != "1":
+            for a in self.lp_decision.build_addons:
+                self._build_addon(a)
 
     def _cap_production(self, build_structs):
         """Don't build more production than the income can run.
@@ -2227,6 +2274,125 @@ class MacroBot(BotAI):
         except Exception:
             pass
 
+    def _producers(self, kind: UnitTypeId):
+        """Buildings of `kind` that can take a training order now.
+        Default: the idle ones. With W_PROD_EXPERT=1 a building with a
+        Reactor takes two orders at once, and a building that is about
+        to get its add-on is left alone so it becomes idle."""
+        ready = self.structures(kind).ready
+        if os.environ.get("W_PROD_EXPERT", "0") != "1":
+            return ready.idle
+        wait = getattr(self, "_addon_wait", set())
+        out = []
+        for b in ready:
+            if b.tag in wait:
+                continue
+            if len(b.orders) < (2 if b.has_reactor else 1):
+                out.append(b)
+        return out
+
+    def _expert_addons(self) -> None:
+        """W_PROD_EXPERT=1: add-ons the way expert Terrans build them.
+
+        Expert replays (mining/pro_production.py, 1,514 player-games):
+        2.0 Reactors by 6:00 and 4.0 by 10:00 on 2.8 and 5.0 Barracks;
+        our bot had 0.4 Reactors all game, a Tech Lab on nearly every
+        building and twice the buildings (16.5 against 10 at 14:00) for
+        a smaller army. So: the first Barracks gets a Reactor, at most
+        two Barracks get Tech Labs (one while there are two or fewer),
+        every other Barracks a Reactor; Factories get Tech Labs (tanks);
+        the first Starport a Reactor (two Medivacs at a time), a second
+        one a Tech Lab."""
+        self._addon_wait = set()
+        if os.environ.get("W_PROD_EXPERT", "0") != "1":
+            return
+        dfn = getattr(self, "defense", None)
+        if dfn is not None and not dfn.addons_allowed():
+            return
+        skip = dfn.no_addon_tags if dfn is not None else set()
+        rax = self.structures(UnitTypeId.BARRACKS).ready
+        n_tl = sum(1 for b in rax if b.has_techlab)
+        n_re = sum(1 for b in rax if b.has_reactor)
+        want_tl = 1 if rax.amount <= 2 else 2
+        todo = []
+        for b in rax:
+            if b.add_on_tag != 0 or b.tag in skip:
+                continue
+            if n_re >= 1 and n_tl < want_tl:
+                todo.append((b, UnitTypeId.BARRACKSTECHLAB))
+                n_tl += 1
+            else:
+                todo.append((b, UnitTypeId.BARRACKSREACTOR))
+                n_re += 1
+        for b in self.structures(UnitTypeId.FACTORY).ready:
+            if b.add_on_tag == 0:
+                todo.append((b, UnitTypeId.FACTORYTECHLAB))
+        sps = self.structures(UnitTypeId.STARPORT).ready
+        sp_re = sum(1 for b in sps if b.has_reactor)
+        rsp = getattr(self, "responses", None)
+        need_tl = (rsp is not None
+                   and rsp.wants_addon(UnitTypeId.STARPORTTECHLAB)
+                   and not any(b.has_techlab for b in sps))
+        for b in sps:
+            if b.add_on_tag == 0:
+                if need_tl:
+                    todo.append((b, UnitTypeId.STARPORTTECHLAB))
+                    need_tl = False
+                elif sp_re == 0:
+                    todo.append((b, UnitTypeId.STARPORTREACTOR))
+                    sp_re += 1
+                else:
+                    todo.append((b, UnitTypeId.STARPORTTECHLAB))
+        for b, addon in todo[:2]:
+            if not self.can_afford(addon):
+                continue
+            if b.is_idle:
+                try:
+                    b.build(addon)
+                except Exception:
+                    pass
+            else:
+                self._addon_wait.add(b.tag)   # finish the unit, then build
+
+    def _expert_structures(self, build_structs):
+        """W_PROD_EXPERT=1: the Starport by about 3:00 (experts' median
+        2:58; ours 4:55) and a second Factory against Terran from 7:00
+        on two bases (experts: 1.9 Factories at 10:00 in that matchup,
+        we never built a second)."""
+        dfn = getattr(self, "defense", None)
+        if dfn is not None and dfn.army_first():
+            return build_structs
+        out = list(build_structs)
+        n = lambda u: (self.structures(u).amount
+                       + self.already_pending(u))
+        # buildings an active response needs (a second Factory or
+        # Starport), once on two bases
+        rsp = getattr(self, "responses", None)
+        if rsp is not None and self.townhalls.ready.amount >= 2:
+            for u, k in rsp.wants_structures().items():
+                if n(u) < k and u not in out:
+                    out.append(u)
+        if os.environ.get("W_PROD_EXPERT", "0") != "1":
+            return out
+        if (self.time >= float(os.environ.get("W_PROD_STARPORT_T", "170"))
+                and self.structures(UnitTypeId.FACTORY).ready.exists
+                and n(UnitTypeId.STARPORT) == 0
+                and UnitTypeId.STARPORT not in out):
+            out.append(UnitTypeId.STARPORT)
+        race = None
+        try:
+            race = self.observation_log.enemy_race_inferred()
+        except Exception:
+            pass
+        if (race == "T"
+                and self.time >= float(os.environ.get(
+                    "W_PROD_FACTORY2_T", "420"))
+                and self.townhalls.ready.amount >= 2
+                and n(UnitTypeId.FACTORY) == 1
+                and UnitTypeId.FACTORY not in out):
+            out.append(UnitTypeId.FACTORY)
+        return out
+
     def _build_addon(self, a: UnitTypeId):
         # Pick the right parent structure for this addon type.
         if a in (UnitTypeId.BARRACKSTECHLAB, UnitTypeId.BARRACKSREACTOR):
@@ -2278,7 +2444,7 @@ class MacroBot(BotAI):
         marine_pending = self.already_pending(UnitTypeId.MARINE)
         marauder_pending = self.already_pending(UnitTypeId.MARAUDER)
         ordered_tags = set()
-        for rax in self.structures(UnitTypeId.BARRACKS).ready.idle:
+        for rax in self._producers(UnitTypeId.BARRACKS):
             if rax.has_techlab and marauder_pending < marauder_target:
                 if (self.can_afford(UnitTypeId.MARAUDER)
                         and self.supply_left >= 2):
@@ -2311,7 +2477,7 @@ class MacroBot(BotAI):
         liberator_target = plan.train.get(UnitTypeId.LIBERATOR, 0)
         liberator_pending = self.already_pending(UnitTypeId.LIBERATOR)
 
-        for sp in self.structures(UnitTypeId.STARPORT).ready.idle:
+        for sp in self._producers(UnitTypeId.STARPORT):
             if sp.has_techlab and banshee_pending < banshee_target:
                 if (self.can_afford(UnitTypeId.BANSHEE)
                         and self.supply_left >= 3):
@@ -2336,7 +2502,7 @@ class MacroBot(BotAI):
         # Siege Tank from Factory + TechLab.
         siegetank_target = plan.train.get(UnitTypeId.SIEGETANK, 0)
         siegetank_pending = self.already_pending(UnitTypeId.SIEGETANK)
-        for f in self.structures(UnitTypeId.FACTORY).ready.idle:
+        for f in self._producers(UnitTypeId.FACTORY):
             if f.has_techlab and siegetank_pending < siegetank_target:
                 if (self.can_afford(UnitTypeId.SIEGETANK)
                         and self.supply_left >= 3):
@@ -2385,7 +2551,25 @@ class MacroBot(BotAI):
                         and self.can_afford(UnitTypeId.SCV)):
                     cc.train(UnitTypeId.SCV)
                     n_workers += 1
-            for rax in self.structures(UnitTypeId.BARRACKS).ready.idle:
+            if os.environ.get("W_PROD_EXPERT", "0") == "1":
+                # Tanks before more Marines: a Tech Lab Factory never
+                # sits idle while the plan wants tanks (vs Terran we
+                # had 1.4 tanks at 10:00 against their 5).
+                tgt = getattr(self, "_last_target", None) or {}
+                if tgt.get(UnitTypeId.SIEGETANK, 0) > 0:
+                    n_tank = (self.units(UnitTypeId.SIEGETANK).amount
+                              + self.units(UnitTypeId.SIEGETANKSIEGED).amount
+                              + self.already_pending(UnitTypeId.SIEGETANK))
+                    for fac in self._producers(UnitTypeId.FACTORY):
+                        if not fac.has_techlab:
+                            continue
+                        if n_tank >= int(os.environ.get("W_TANK_MAX", "10")):
+                            break
+                        if (self.minerals >= 150 and self.vespene >= 125
+                                and self.supply_left >= 3):
+                            fac.train(UnitTypeId.SIEGETANK)
+                            n_tank += 1
+            for rax in self._producers(UnitTypeId.BARRACKS):
                 if rax.tag in ordered_tags:
                     continue
                 if self.minerals < reserve + 50:
@@ -2522,6 +2706,98 @@ class MacroBot(BotAI):
         "ULTRALISK": 6, "MUTALISK": 2, "CORRUPTOR": 2, "BROODLORD": 4,
         "VIPER": 3, "SWARMHOSTMP": 3, "QUEEN": 2, "OVERSEER": 1,
     }
+
+    _TANK_NAMES = ("SIEGETANK", "SIEGETANKSIEGED")
+
+    def _bio_into_tanks(self, my_army, near: bool) -> bool:
+        """W_NO_BIO_INTO_TANKS=1: is this an infantry army about to walk
+        into enemy Siege Tanks it has no answer to?
+
+        Nov 2026, 254 games vs Harder: against Terran we attacked about
+        four times a game and were wiped out in 83% of those attacks,
+        losing 1.73 of army value for every 1 destroyed (0.75 against
+        Protoss, 0.85 against Zerg). A typical one: 35 Marines and 6
+        Marauders into 15 Marines, 5 tanks and 4 Marauders, 2,975 lost
+        for nothing. Sieged tanks out-range and splash infantry; the
+        answers are our own tanks, units that fly (Banshee, Liberator,
+        Battlecruiser), or not being there.
+
+        near=True  (army in the field): W_TANK_FEAR_N (2) or more enemy
+                   tanks seen in the last 30 s within W_TANK_FEAR_R (17)
+                   of the army's main body.
+        near=False (about to launch): that many seen anywhere in the
+                   last W_TANK_MEMORY_S (180 s).
+        True when the army is at least 60% Marines and Marauders and our
+        answer (tanks + 0.7 per Banshee / Liberator / Battlecruiser) is
+        under W_TANK_ANSWER (0.7) per enemy tank. Ignored from
+        W_TANK_IGNORE_SUPPLY (185): a maxed army has to go."""
+        if os.environ.get("W_NO_BIO_INTO_TANKS", "0") != "1":
+            return False
+        if self.supply_used >= float(os.environ.get(
+                "W_TANK_IGNORE_SUPPLY", "185")):
+            return False
+        n_army = my_army.amount
+        if n_army == 0:
+            return False
+        bio = sum(1 for u in my_army if u.type_id in (
+            UnitTypeId.MARINE, UnitTypeId.MARAUDER))
+        if bio < 0.6 * n_army:
+            return False
+        answer = (self.units(UnitTypeId.SIEGETANK).amount
+                  + self.units(UnitTypeId.SIEGETANKSIEGED).amount
+                  + 0.7 * (self.units(UnitTypeId.BANSHEE).amount
+                           + self.units(UnitTypeId.LIBERATOR).amount
+                           + self.units(UnitTypeId.LIBERATORAG).amount
+                           + self.units(UnitTypeId.BATTLECRUISER).amount))
+        raid = getattr(self, "raid", None)
+        seen = raid.seen if raid is not None else {}
+        now = float(self.time)
+        if near:
+            body = self._army_body_center(
+                self.enemy_start_locations[0]) or my_army.center
+            r = float(os.environ.get("W_TANK_FEAR_R", "17"))
+            n = sum(1 for nm, x, y, t, _w in seen.values()
+                    if nm in self._TANK_NAMES and now - t <= 30
+                    and (x - body.x) ** 2 + (y - body.y) ** 2 <= r * r)
+        else:
+            mem = float(os.environ.get("W_TANK_MEMORY_S", "180"))
+            n = sum(1 for nm, x, y, t, _w in seen.values()
+                    if nm in self._TANK_NAMES and now - t <= mem)
+        self._tank_seen_n, self._tank_answer = n, answer
+        return (n >= int(os.environ.get("W_TANK_FEAR_N", "2"))
+                and answer < float(os.environ.get(
+                    "W_TANK_ANSWER", "0.7")) * n)
+
+    def _tank_refuse(self, my_army):
+        """In the field and the tanks are just ahead: turn round instead
+        of walking in. The attack is called off and, if raids are on,
+        the army goes for a base the tanks are not at. Returns the tags
+        it commanded, or None."""
+        try:
+            if not self._bio_into_tanks(my_army, near=True):
+                return None
+        except Exception as e:
+            print(f"[MACRO] tank policy raised {type(e).__name__}: {e}")
+            return None
+        self.attack_launched = False
+        self._attack_min_count = max(
+            getattr(self, "_attack_min_count", 0), int(my_army.amount))
+        acted = set()
+        for u in my_army:
+            u.move(self.start_location)
+            acted.add(u.tag)
+        if getattr(self, "raid", None) is not None:
+            self.raid.request_redirect("tanks_ahead")
+        print(f"[MACRO] TANKS AHEAD at t={self.time:.0f}s: "
+              f"{self._tank_seen_n} enemy tanks, answer "
+              f"{self._tank_answer:.1f}; {my_army.amount} units turn back")
+        if self.game_log is not None:
+            self.game_log._write({
+                "kind": "tank_refuse", "t": round(float(self.time), 1),
+                "army": int(my_army.amount),
+                "enemy_tanks": self._tank_seen_n,
+                "answer": round(self._tank_answer, 1)})
+        return acted
 
     def _cliff_guard(self, my_army):
         """Stop the army dying at the foot of a cliff / ramp.

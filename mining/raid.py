@@ -962,6 +962,9 @@ class Raid:
     # ── per step: decide ─────────────────────────────────────────────
     def update(self, my_army) -> set:
         """Returns the tags of units that are raiding this step."""
+        # the memory of enemy units is kept whether or not raids are on
+        # (the "no bio into tanks" rule in macro_bot reads it)
+        self._remember()
         if not enabled():
             if self.active:
                 self._end("switched off")
@@ -969,7 +972,6 @@ class Raid:
             return set()
         bot = self.bot
         now = float(bot.time)
-        self._remember()
         self._manage_lookouts(my_army)
         try:
             self._mines_step()

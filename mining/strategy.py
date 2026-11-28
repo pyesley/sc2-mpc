@@ -86,6 +86,7 @@ class World:
     t_in_strategy: float = 0.0
     t_since_threat: float = 1e9
     raiding: bool = False                 # a raid party is out
+    responses: str = ""                   # active responses to enemy units
     threat: int = 0                       # defense.py: 0 quiet, 1 one-base
                                           # enemy, 2 rush expected
     rush_dist: float = 0.0                # straight line between the mains
@@ -137,6 +138,10 @@ class World:
         w.attacking = bool(getattr(bot, "attack_launched", False))
         w.threat = int(getattr(getattr(bot, "defense", None), "level", 0))
         w.raiding = bool(getattr(getattr(bot, "raid", None), "active", False))
+        try:
+            w.responses = ",".join(bot.responses.names())
+        except Exception:
+            pass
         w.rush_dist, w.long_map = map_features(bot)
         w.failed_attacks = graph.failed_attacks
         w.t_in_strategy = w.t - graph.since
@@ -188,6 +193,8 @@ class Posture:
     target_first: str = "buildings"   # buildings | workers
     cliff_path: bool = True
     hold_ramp: bool = False           # wait at the top of our own ramp
+    no_bio_into_tanks: bool = False   # infantry does not walk into
+                                      # Siege Tanks it cannot answer
     raid: bool = False                # mining/raid.py: hit the enemy's
                                       # worst-guarded mineral line, leave
                                       # when their army comes
@@ -338,6 +345,8 @@ class Strategy:
             k["W_ASSAULT_SUPPLY"] = str(p.assault_supply)
         if p.target_first == "workers":
             k["W_WORKER_HUNT"] = "1"
+        if p.no_bio_into_tanks:
+            k["W_NO_BIO_INTO_TANKS"] = "1"
         if p.raid:
             k["W_RAID"] = "1"
         if p.hold_ramp:

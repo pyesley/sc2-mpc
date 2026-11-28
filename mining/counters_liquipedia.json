@@ -1,0 +1,2821 @@
+[
+  {
+    "unit": "Marine",
+    "race": "Terran",
+    "threat": "Cheap, fast-produced infantry that shoots ground and air at range 5; Stimpack lifts its DPS from 9.8 to 14.7, Combat Shield gives 55 HP, and 8 fit in one Medivac for drops.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "Standard gas dump against mass Marines: a sieged shot does 40 splash, one-shots stimmed Marines that lack Combat Shield and kills 3-6 when they clump."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "Line splash with bonus damage vs Light; mass Hellions kill the Marines and leave the enemy Tanks defenceless (works only while the Marines lack Tank cover)."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "Deals considerably high area damage to Marines; useful as a trap or to hold a defensive position."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Mirror answer: a Combat Shield Marine beats a Stimpack-only Marine with 7 HP left, so Combat Shield first is fine in early Marine wars."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "Out-ranges Marines 6 to 5 and can out-micro small Marine groups early; stops working once Vikings, Cyclones or Turrets appear."
+      }
+    ],
+    "avoid": [
+      "Marauders in bulk: resource- and supply-inefficient against Marines in large battles",
+      "Own Marines clumped when the enemy Marines have Siege Tank support",
+      "Cyclones: do little against Marine + Siege Tank pushes",
+      "Vikings, Medivacs and Liberators flying over a Marine group (Viking is listed as weak to Marines)"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Factory, Reactor preferred (Hellion, Widow Mine); Infernal Pre-Igniter from the Factory Tech Lab",
+      "Barracks Tech Lab: Combat Shield and Stimpack",
+      "Starport with Tech Lab (Banshee)"
+    ],
+    "behaviour": [
+      "Siege Tanks behind your own infantry or wall and let the Marines walk into them",
+      "Use Hellions only while the enemy Marines have no Tank cover; pull back once Tanks are sieged",
+      "Split your own Marines before engaging Tank-backed Marines",
+      "Keep air units out of range 5 of Marine groups"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Marauder",
+    "race": "Terran",
+    "threat": "Armoured 125 HP infantry dealing 10 (+10 vs Armored) at range 6 to ground targets only (cannot shoot up); Concussive Shells slow non-massive targets by 50% so Hellions and unsieged Tanks cannot retreat; uses Stimpack.",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "In-game help lists the Marauder as weak to Marines; Marauders are resource- and supply-inefficient against Marines in large battles."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] Marauders have no anti-air weapon, so only the escorting Marines can answer air-to-ground units."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Same reason: Marauders cannot shoot up; a Defender Mode zone denies ground they must cross."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Sieged shots do 70 to Armored targets, although splash hits fewer Marauders because their models are large."
+      }
+    ],
+    "avoid": [
+      "Thor: struggles against bio, especially the Marauder",
+      "Hellions and Hellbats: no Light bonus against Marauders, and Concussive Shells stop Hellions escaping",
+      "Cyclones: lose their mobility advantage to stimmed Marauders with Concussive Shells",
+      "Reapers and Ghosts (both listed as weak to Marauders)",
+      "Retreating with unsieged Tanks once they are slowed"
+    ],
+    "needs": [
+      "Barracks with Reactor, Stimpack, Combat Shield (Marines)",
+      "Starport with Tech Lab (Banshee) or Starport (Liberator)",
+      "Factory with Tech Lab (Siege Tank)"
+    ],
+    "behaviour": [
+      "Answer Marauder-heavy bio with Marine-heavy bio and Medivacs, not with Thors or Hellbats",
+      "Air units are safe from the Marauders themselves: shoot the escorting Marines first",
+      "Do not run from stimmed Marauders with slowed mech; stay sieged and fight"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ultralisk_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Reaper",
+    "race": "Terran",
+    "threat": "Fast (5.25) cliff-jumping harasser: 4x2 damage, range 5, ground targets only, 60 HP with out-of-combat regeneration; KD8 Charge knocks units back; three Reapers two-shot a worker.",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "Same range 5 and far cheaper: a Reaper beats one Marine but dies to two, so Reapers are very cost-inefficient against Marines."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "Heavy area damage plus bonus vs Light; stated as effective against Reapers."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "With Concussive Shells the wounded Reapers cannot escape to regenerate."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Heavy area damage; stated as effective against Reapers."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "Any air unit that attacks ground is effective because Reapers cannot shoot up."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "High area damage to Reapers; used to punish Hellion/Reaper pokes."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "Bunker at the natural or mineral line gives +1 range and cover to the defending Marines."
+      }
+    ],
+    "avoid": [
+      "A single Marine or lone SCVs against a Reaper",
+      "Chasing Reapers up and down cliffs with slower units"
+    ],
+    "needs": [
+      "Barracks (Marines); Reactor helps",
+      "Concussive Shells for Marauders",
+      "Factory (Hellion, Widow Mine)"
+    ],
+    "behaviour": [
+      "Keep at least two Marines per Reaper at the mineral line",
+      "Finish wounded Reapers instead of letting them retreat; they regenerate out of combat",
+      "Do not follow them over cliffs; hold the worker line"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Reaper_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Ghost",
+    "race": "Terran",
+    "threat": "Cloaking caster: EMP Round (range 10, removes 100 energy and shields in an area, de-cloaks Banshees and stops Medivac healing), Steady Targeting (range 10, biological targets), Tactical Nuke (cast range 12, lands after 14 s, 300 damage +200 vs structures); rifle 10 (+10 vs Light) at range 6. 4.10 note: Steady Targeting did 170 (the page now shows 130 +40 vs Psionic) and the Ghost had 100 HP and no Light tag (changed in 5.0.x).",
+    "terran_counters": [
+      {
+        "unit": "Missile Turret",
+        "reason": "Detector with range 11: reveals cloaked Ghosts near bases and tank lines."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Mobile detector for the army (note that EMP drains it)."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Detection on demand; the Ghost page notes that EMP on Orbital Commands is used to deny the counter-scan before a Nuke."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "In-game help lists the Ghost as weak to Marauders (and Stalkers, Zerglings); needs detection if the Ghost is cloaked."
+      }
+    ],
+    "avoid": [
+      "Medivacs, Banshees and Ravens bunched inside EMP range 10",
+      "Staying sieged in a fortified position when a Nuke is called on it",
+      "Spending every Orbital Command's energy on MULEs when Ghosts are scouted"
+    ],
+    "needs": [
+      "Engineering Bay (Missile Turret)",
+      "Orbital Command energy kept for Scanner Sweep",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Liquipedia says Ghosts have little practical use in TvT apart from Nuke rushes and lists no dedicated counter; the answer is detection plus any army unit",
+      "On a Nuke alert: the Ghost channels for 14 s within 12 range of the target; kill or displace it to stop the Nuke, otherwise move units out of the blast",
+      "Keep a detector with the army and at each mineral line; spread casters and Medivacs against EMP"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Detector"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Hellion",
+    "race": "Terran",
+    "threat": "Very fast (5.95) Light vehicle with a line-splash flamethrower: 8 (+6 vs Light, more with Infernal Pre-Igniter), range 5, ground only, 90 HP; raids mineral lines and roasts Marines.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "Armoured so it takes no Light bonus, and Concussive Shells slow Hellions; in-game help lists Hellions as weak to Marauders."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Hellions have little health and are 'much more vulnerable to Siege Tank fire' than Hellbats."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "One-shots a Hellion; used to punish Hellion/Reaper pokes."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "Terrans generally wall off as the safe opening against Hellion and Bunker rushes; a Bunker behind the wall holds the ramp."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] Hellions cannot attack air."
+      }
+    ],
+    "avoid": [
+      "Marines without a wall or Tank support (Light; in-game help lists Hellions as strong vs Marines)",
+      "Open, unwalled mineral lines",
+      "Hellbats against Infernal Pre-Igniter Hellions: they get kited"
+    ],
+    "needs": [
+      "Supply Depot / Barracks wall at the ramp",
+      "Barracks with Tech Lab (Marauder, Concussive Shells)",
+      "Factory with Tech Lab (Siege Tank)"
+    ],
+    "behaviour": [
+      "Wall off the ramp early; keep the depots raised while Hellions are on the map [raising depots: general knowledge]",
+      "Keep Marauders or a sieged Tank near the mineral lines once the natural is taken (more entry points)",
+      "Do not chase Hellions with slow units"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Hellbat",
+    "race": "Terran",
+    "threat": "Slow (3.15) flamethrower with range 2 and cone splash: 18 damage, +12 vs Light with Infernal Pre-Igniter; 135 HP and healed by Medivacs; ground only; Hellbat drops burn mineral lines.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "In-game help lists the Hellbat as weak to Marauders: Armored (no Light bonus) and out-ranges it 6 to 2."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "With Infernal Pre-Igniter, Hellions decimate Hellbat groups by kiting with their range and speed advantage (mech vs mech)."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] Hellbats cannot attack air."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Against Hellbat drops: Vikings (and Thors) snipe the Medivac carrying them."
+      }
+    ],
+    "avoid": [
+      "Marines, SCVs and other Light units inside range 2 or bunched in a choke",
+      "Hellions fighting at close range instead of kiting"
+    ],
+    "needs": [
+      "Barracks with Tech Lab (Marauder); Concussive Shells and Stimpack",
+      "Factory; Infernal Pre-Igniter from the Factory Tech Lab",
+      "Starport (Viking)"
+    ],
+    "behaviour": [
+      "Kite: stay beyond range 2 and stutter-step backwards; never fight Hellbats in a choke",
+      "Against a Hellbat drop, pull SCVs away and shoot the Medivac first"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Medivac_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Widow Mine",
+    "race": "Terran",
+    "threat": "Burrowed, cloaked mine: Sentinel Missile does 125 to its target and 40 splash, hits ground and air, trigger range 5, 1.07 s lock-on, 29 s reload; one-shots Hellions and Cyclones and wrecks clumped Marines, Vikings or SCV lines. 4.10 note: Drilling Claws keeps it cloaked even while reloading (moved to an Armory requirement in 4.12, back in 5.0.13) and splash radius was 1.75 (1.5 since 5.0.13).",
+    "terran_counters": [
+      {
+        "unit": "Raven",
+        "reason": "Mobile detector; Raven openings are the reason Mines 'find little success' in TvT."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "All Terran combat units are ranged; a Tank kills a detected Mine from far outside its range 5."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Range 6 beats the Mine's trigger range 5 once it is detected; in-game help lists the Mine as weak to Marauders."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "Static detection at mineral lines against Mine drops."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Detection on demand to clear Mines in the army's path."
+      }
+    ],
+    "avoid": [
+      "Hellions and Cyclones driving over Mines (one-shot)",
+      "Clumped Marines, clumped Vikings and SCV lines without detection",
+      "Attack-moving the whole army through an unscouted choke"
+    ],
+    "needs": [
+      "Starport with Tech Lab (Raven)",
+      "Engineering Bay (Missile Turret)",
+      "Orbital Command energy (Scanner Sweep)",
+      "Barracks with Tech Lab (Marauder)"
+    ],
+    "behaviour": [
+      "Mines become ineffective once you have range-6+ units with detection: detect, then shoot from outside range 5",
+      "Two Mines never auto-target the same unit and each reloads for 29 s: a few cheap, fast or durable units sent ahead draw the shots before the army walks in",
+      "Stimmed units or a Medivac pick-up can dodge the worst of the splash; keep the army spread",
+      "Without Drilling Claws a Mine is visible while it reloads: kill it then"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Cyclone",
+    "race": "Terran",
+    "threat": "Fast (4.72) Factory unit that hits ground and air: Lock On is cast at range 7, holds out to 15 and lets it fire while moving (400 damage over 14 s; Mag-Field Accelerator adds more), so slow units and Banshees cannot escape it. 4.10 note: this is the post-4.7.1 Cyclone (Tech Lab required, 120 HP); Mag-Field Accelerator then gave +400 vs Armored over the lock; the 5.0.12-5.0.13 rework was reverted in 5.0.14.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "In-game help lists the Cyclone as weak to Siege Tanks; against Marine + Tank pushes Cyclones 'do little'."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Stimmed Marines and Marauders with Concussive Shells cancel the Cyclone's mobility advantage."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Concussive Shells plus Stimpack run Cyclones down; bonus damage vs Armored."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "A Mine one-shots a Cyclone."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix forcibly cancels Lock On."
+      }
+    ],
+    "avoid": [
+      "Banshees without Hyperflight Rotors: same speed as the Cyclone, so they cannot leave once locked",
+      "Battlecruisers without Yamato Cannon against Mag-Field Accelerator Cyclones",
+      "Medivacs and Banshees alone (early harassing air is what Cyclones are built for)",
+      "Chasing with unstimmed or slow units"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Stimpack and Concussive Shells",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Lock On breaks if the target leaves vision or gets beyond 15: retreat behind cliffs or kill its spotter",
+      "Stim in and focus the Cyclones rather than trading at long range",
+      "Hold ground with sieged Tanks instead of chasing"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Battlecruiser_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Siege Tank",
+    "race": "Terran",
+    "threat": "Siege Mode: range 13 (sight only 11, so it needs a spotter), 40 (+30 vs Armored) splash, ground targets only, immobile; Tank Mode 15 (+10 vs Armored) at range 7; 175 HP. One sieged shot kills 3-6 clumped Marines.",
+    "terran_counters": [
+      {
+        "unit": "Banshee",
+        "reason": "In-game help lists the Tank as weak to Banshees; with air dominance Banshees snipe Siege Tanks 'without much resistance' (Tanks cannot shoot up)."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "In TvT Liberators are mostly used to break lines of Siege Tanks; once the enemy loses the air his Tanks 'have to retreat or get slaughtered by Liberators or Ravens'."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Air control comes first: Vikings kill the spotters, protect your Banshees/Liberators and can land on top of sieged Tanks to cause friendly fire."
+      },
+      {
+        "unit": "Medivac",
+        "reason": "Drop Marines between unsupported sieged Tanks so they kill each other with splash."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "+10 vs Armored, stutter-steps well with range 6, and its large model reduces Tank splash."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix disables a Siege Tank; also listed among the units that slaughter Tanks once the air is won."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Tank plus Viking vision is the standard TvT answer; whoever has air control gets the full range 13."
+      }
+    ],
+    "avoid": [
+      "Walking infantry into sieged Tanks: 'Breaking Sieged Tanks without using aircrafts is hardly imaginable'",
+      "Clumped Marines (a 0/0 sieged shot one-shots stimmed Marines without Combat Shield)",
+      "Hellions: very vulnerable to Tank fire",
+      "Attacking up a ramp or into a wall that shields the Tanks"
+    ],
+    "needs": [
+      "Starport with Tech Lab (Banshee; Cloaking Field)",
+      "Starport, Reactor works (Viking, Liberator, Medivac)",
+      "Barracks with Tech Lab (Marauder, Stimpack)",
+      "Factory with Tech Lab (own Siege Tanks)"
+    ],
+    "behaviour": [
+      "Do not attack-move bio into sieged Tanks; pivot to Banshees or Liberators and win the air with Vikings first",
+      "Kill the spotter (Viking, Reaper, floating building): Tank sight is 11 but range 13, so without a spotter it needs a scan for every volley",
+      "Engage when the Tanks are unsieged or moving; force them to unsiege, then stim in",
+      "If Tanks have no escort, drop or land units among them to trigger friendly fire",
+      "Keep infantry spread and behind your own Tanks when you must hold against them"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Thor",
+    "race": "Terran",
+    "threat": "Massive 400 HP mech walker, slow (2.62): ground attack 30x2 at range 7; anti-air either Explosive Payload (6x4 splash, +6 vs Light, range 10) or High Impact Payload (range 11); repaired by SCVs; auto-targets air before ground. 4.10 note: High Impact Payload did 40 (+15 vs Massive) with a 1.7 s cooldown (25 +10, faster, since 4.11).",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "Thors 'struggle with bio units, especially the Marauder'; in-game help lists the Thor as weak to Marauders."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Bio in numbers with Marauders in front: the Thor's slow, heavy attack overkills low-health units (in-game help still lists the Thor as strong vs Marines)."
+      },
+      {
+        "unit": "Battlecruiser",
+        "reason": "Late game, Thors in low numbers 'suffer against Battlecruisers', which two-shot them with Yamato Cannon and jump away."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred] Sieged shots do full bonus damage to the Armored Thor; note the page says Thors draw Tank fire and focus Tanks down in return."
+      }
+    ],
+    "avoid": [
+      "Banshees and other Light air units (splash with bonus vs Light, range 10)",
+      "Clumped Vikings or Medivacs inside anti-air range 10-11",
+      "Expecting Vikings to out-trade it quickly (they are only 'kept at bay', not killed fast)"
+    ],
+    "needs": [
+      "Barracks with Tech Lab and Stimpack (Marauders)",
+      "Starport with Tech Lab and Fusion Core; Weapon Refit for Yamato (Battlecruiser)"
+    ],
+    "behaviour": [
+      "Surround with stimmed Marauders and Marines and kill the SCVs repairing it",
+      "Keep air units spread and outside range 10-11; anything flying draws its fire first",
+      "It is the slowest Terran ground unit: out-manoeuvre it and hit elsewhere"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Viking",
+    "race": "Terran",
+    "threat": "Air-superiority fighter: 10x2 (+4 vs Armored) against air at range 9, 135 HP; kills Medivacs, Banshees, Liberators, Ravens and Battlecruisers from outside their range, spots for enemy Siege Tanks, and can land (12 damage, range 6) to harass.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Liquipedia: Vikings 'have no clear counter' in TvT; air fights come down to who has more Vikings."
+      },
+      {
+        "unit": "Marine",
+        "reason": "In-game help lists the Viking as weak to Marines; Vikings need protection from ground-based anti-air."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "Turrets in the field 'can assist Vikings in the air battle'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "Keeps Vikings at bay with range 10-11 but does not kill them quickly (low damage to non-Light, non-Massive air)."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "Can connect on clumped Vikings if the opponent lacks detection (page: 'should not be counted on')."
+      }
+    ],
+    "avoid": [
+      "Banshees, Liberators, Medivacs, Ravens and Battlecruisers without Viking cover (Battlecruisers do not trade cost-effectively against Vikings)",
+      "Fighting Vikings away from your own Marines or Turrets"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Engineering Bay (Missile Turrets)",
+      "Factory with Tech Lab and Armory (Thor)"
+    ],
+    "behaviour": [
+      "Match or exceed the enemy Viking count before committing other air units",
+      "Fight the air battle above your own Marines, Thors or Turrets; do not chase Vikings into theirs",
+      "Landed Vikings are vulnerable while transforming: punish Vikings that land to harass"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Medivac",
+    "race": "Terran",
+    "threat": "Unarmed dropship and healer (12.6 HP/s): carries 8 Marines, Hellbats or unsieged Tanks into mineral lines and onto cliffs; Ignite Afterburners gives speed 5.94 to fly past defences; 150 HP.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Most TvT armies carry Vikings or Thors, so Medivacs 'get sniped and can be hunted down easily'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "Long-range anti-air that snipes Medivacs near the army."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "A suitable answer to early harassing units such as Medivacs (Lock On reaches 15)."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "[inferred] Static anti-air on the drop paths and at mineral lines."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix stops a Medivac healing, unloading and boosting."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "EMP drains its energy so it cannot heal (healing needs at least 5 energy)."
+      }
+    ],
+    "avoid": [
+      "Leaving mineral lines with no units or Turrets",
+      "Chasing a boosted Medivac with ground units"
+    ],
+    "needs": [
+      "Starport (Viking)",
+      "Factory with Tech Lab (Cyclone)",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "Shoot the Medivac before the cargo when it is still loaded or when it heals in a fight",
+      "Keep a few units and a Turret near each mineral line and on main-base edges",
+      "Auto-targeting treats a Medivac like any other unit (closest first), so give explicit orders: kill the Medivac while it is loaded, the dropped units once it is empty"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Medivac_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Liberator",
+    "race": "Terran",
+    "threat": "Defender Mode: immobile air-to-ground gun doing 75 single-target damage inside a fixed circle of radius 5 placed up to range 10 away (one-shots workers); Fighter Mode: splash anti-air 5x2 at range 5; 180 HP. 4.10 note: Advanced Ballistics came from the Starport Tech Lab and added +4 range (moved to the Fusion Core at +3 in 4.11, +2 since 5.0.13); cost 150/150.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Vikings 'on paper have every advantage over the Liberator, except speed'; the fight comes down to who has more Vikings."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[general knowledge, not stated on the page] Stimmed Marines shoot it down by approaching from outside the marked circle."
+      },
+      {
+        "unit": "Thor",
+        "reason": "[inferred] Anti-air range 10-11 matches or exceeds an un-upgraded Liberator's reach."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "[inferred] Cyclones are listed as an answer to early harassing air units; Lock On reaches 15."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "[inferred] Covers the mineral line, but its range 7 is shorter than the Liberator's 10."
+      }
+    ],
+    "avoid": [
+      "Standing or mining inside the marked circle",
+      "Siege Tanks and other slow ground units without anti-air nearby (in-game help: Liberator strong vs Siege Tank)"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Stimpack",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "The target circle is fixed while it is sieged: move units and SCVs out of it and attack the Liberator from another side",
+      "It is 'too expensive and fragile to engage anti-air units without assistance': answer it at once with Vikings or Marines",
+      "Liberators usually reinforce Tank pushes: count enemy Vikings before diving"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Banshee",
+    "race": "Terran",
+    "threat": "Cloaking air-to-ground attacker: 12x2 at range 6, cannot attack air, 140 HP Light, speed 3.85 (+1.4 with Hyperflight Rotors); two Banshees kill a worker per salvo and can wipe a mineral line when nothing detects them.",
+    "terran_counters": [
+      {
+        "unit": "Cyclone",
+        "reason": "Banshees are vulnerable to Vikings, Missile Turrets and 'especially Cyclones combined with Ravens'; without the speed upgrade a locked-on Banshee cannot escape; one Cyclone handles one Banshee if it keeps detection/vision."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Recommended alongside Marines (which lack the range and speed to finish a Banshee fleeing a scan); a defensive Viking plus Raven is the common early answer."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "A few well-placed Turrets fend off early Banshee harass; a Turret detects further (11) than it shoots (7)."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Mobile detector, commonly paired with a defensive Viking against early Banshees."
+      },
+      {
+        "unit": "Marine",
+        "reason": "A small group of stimmed Marines can run up to a detected Banshee and shoot it down."
+      },
+      {
+        "unit": "Thor",
+        "reason": "Gives Tanks anti-air cover in case of a Banshee transition."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Emergency detection; costs MULE energy."
+      }
+    ],
+    "avoid": [
+      "Mineral lines without a Turret",
+      "Marines alone: out-ranged 6 to 5 and too slow to finish a fleeing Banshee",
+      "Siege Tanks and other ground-only units without anti-air"
+    ],
+    "needs": [
+      "Engineering Bay (Missile Turrets)",
+      "Factory with Tech Lab (Cyclone)",
+      "Starport (Viking); Tech Lab for Raven",
+      "Orbital Command energy kept for scans"
+    ],
+    "behaviour": [
+      "When a Starport with Tech Lab is scouted, build a Missile Turret at each mineral line and get a Viking or Cyclone",
+      "Keep one scan banked until detection is in place",
+      "Do not chase a Banshee with unstimmed Marines; use the Cyclone's Lock On or a Viking",
+      "Once Lock On is on a Banshee, keep vision/detection on it"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Raven",
+    "race": "Terran",
+    "threat": "Unarmed flying detector and caster, 140 HP: Interference Matrix (range 9) disables one mechanical or psionic unit, Anti-Armor Missile (range 10) lowers armour of everything it hits, Auto-Turret (cast range 2). It reveals your Banshees, Ghosts and Widow Mines. 4.10 note: Matrix cost 50 energy and lasted 8 s (75 / 11 s since 4.11); the missile removed 3 armour (2 since 5.0.11).",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Vikings are the unit used in TvT 'to hold off the opponent's Vikings, Ravens, and Liberators'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "EMP drains it: 'a drained Raven is reduced to nothing more than a detector'; in-game help lists the Raven as weak to Ghosts."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[general knowledge, not stated on the page] Stimmed Marines kill a Raven that comes within cast range 2 for Auto-Turrets."
+      }
+    ],
+    "avoid": [
+      "Relying on cloaked Banshees, Ghosts or Widow Mines while an enemy Raven is alive",
+      "Bunching units when an Anti-Armor Missile is in flight",
+      "Sending a lone Cyclone or Siege Tank near it (Interference Matrix)"
+    ],
+    "needs": [
+      "Starport (Viking)",
+      "Ghost Academy and Barracks Tech Lab (Ghost)"
+    ],
+    "behaviour": [
+      "Snipe the Raven first to restore the value of your cloaked units",
+      "The page calls the Raven fragile and costly: a few Vikings force it back",
+      "Anti-Armor Missile can be dodged by loading the target into a Bunker or transport; otherwise back off for its duration"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Battlecruiser",
+    "race": "Terran",
+    "threat": "Capital ship: 550 HP, armour 3, fires on the move at ground (about 50 DPS) and air at range 6; Tactical Jump teleports it anywhere on the map, Yamato Cannon does 240 at range 10. Harasses mineral lines and jumps home. 4.10 note: Tactical Jump had no 1-second vulnerable stun before the warp (added in 4.11).",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Vikings heavily out-range it (9 vs 6); in-game help lists the Battlecruiser as weak to Vikings, and it does not trade cost-effectively against them."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "With Mag-Field Accelerator, Cyclones are 'a large threat' to Battlecruisers without Yamato: Lock On keeps firing from outside its weapons."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Recommended with Vikings 'to stop them from teleporting': Interference Matrix disables Tactical Jump and Yamato; Anti-Armor Missile helps Marines."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Works only with weapon upgrades kept ahead of its armour: if its armour upgrades exceed your attack upgrades, Marine DPS drops by a third."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "Protects mineral lines, but its 12x2 attack is weak against high armour."
+      }
+    ],
+    "avoid": [
+      "Thors in low numbers (Yamato two-shots them)",
+      "Un-upgraded Marines as the only anti-air",
+      "Missile Turrets alone"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Factory with Tech Lab; Mag-Field Accelerator (Cyclone)",
+      "Starport with Tech Lab (Raven)",
+      "Engineering Bay infantry weapon upgrades"
+    ],
+    "behaviour": [
+      "Keep Vikings or Cyclones at home when a Fusion Core is scouted; a lone Battlecruiser will jump into the mineral line",
+      "Use Interference Matrix before it reaches low health so it cannot jump out",
+      "Focus fire one Battlecruiser at a time; it retreats to repair and returns"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Battlecruiser_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Planetary Fortress",
+    "race": "Terran",
+    "threat": "Static defence built from a Command Center: 1500 HP, 40 splash damage to ground units at range 6 (+1 with Hi-Sec Auto Tracking), no anti-air weapon, repaired by SCVs; its splash does not hurt friendly units. 4.10 note: armour 3 (2 since 5.0.14), +2 more with Neosteel Armor.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred from ranges on the unit pages] Siege range 13 against the Fortress's 6-7."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Defender Mode reaches 10 and the Fortress cannot shoot air; kills the repairing SCVs."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] The Fortress has no anti-air attack; only Turrets or units can stop air."
+      },
+      {
+        "unit": "Battlecruiser",
+        "reason": "[inferred] Same: out of reach of a ground-only weapon; Yamato does 240."
+      }
+    ],
+    "avoid": [
+      "Attack-moving Marines, Hellions or other small ground units into its splash (it is built to stop exactly these run-bys)",
+      "Tactical Nuke as the answer: the Ghost page notes a Nuke one-shots every static defence except the Planetary Fortress"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Starport (Liberator); Tech Lab for Banshee"
+    ],
+    "behaviour": [
+      "Liquipedia gives no counter section for the Planetary Fortress: the entries here are inferred from weapon ranges, not stated advice",
+      "Out-range it or use air; kill the SCVs that repair it; otherwise bypass it and attack a different base"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Planetary_Fortress_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator"
+    ],
+    "confidence": "low"
+  },
+  {
+    "unit": "Bunker",
+    "race": "Terran",
+    "threat": "Static defence with 400 HP that holds infantry and gives them +1 range (Marines 6, Marauders 7) and full protection; repaired by SCVs; salvaged for a 75% refund; used defensively or in a Bunker rush.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred from ranges] Siege range 13 against 6-7 from inside the Bunker."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Defender Mode range 10 kills the repairing SCVs; only Marines inside can shoot back."
+      },
+      {
+        "unit": "SCV",
+        "reason": "[general knowledge, not stated on Liquipedia] Against a Bunker rush, pull SCVs with Marines to kill the building SCV before the Bunker finishes."
+      }
+    ],
+    "avoid": [
+      "Trading Marines into an occupied, repaired Bunker",
+      "Tactical Nuke is the only thing the wiki says kills static defence outright (not practical early)"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Starport (Liberator)"
+    ],
+    "behaviour": [
+      "Liquipedia gives no counter section for the Bunker; the entries here are inferred or general knowledge",
+      "Kill the SCVs repairing it, out-range it, or go around: it cannot move",
+      "Liquipedia notes Terrans wall off as the safe opening against Bunker rushes"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Bunker_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Spine_Crawler_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "low"
+  },
+  {
+    "unit": "Zealot",
+    "race": "Protoss",
+    "threat": "Melee Gateway unit with no gas cost: 8x2 damage, 100 HP + 50 shields, armour 1; with Charge it closes on ranged units, absorbs four sieged Tank shots and makes Tank splash hit your own bio; also used for warp-in and run-by harassment. 4.10 note: Charge gave speed 4.13 plus 8 impact damage; since 4.11 it gives speed 4.72 (as fast as a stimmed Marine) and no impact damage, so kiting was easier in 4.10 than the current page implies.",
+    "terran_counters": [
+      {
+        "unit": "Hellbat",
+        "reason": "In-game help lists the Hellbat as strong vs Zealots; it takes 'the brunt of the first attack wave' so the bio behind can shoot."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "'Commonly used as an anti-melee unit against Zealots and Zerglings that Marines on their own may struggle with'; one hit (160 incl. shield bonus) kills any Gateway unit."
+      },
+      {
+        "unit": "Marine",
+        "reason": "With Stimpack and Medivacs Marines kite Zealots; they are the 'more versatile' answer once Charge is out."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Concussive Shells and Stimpack kite Zealots that lack Charge; Marauders also tank at the front."
+      },
+      {
+        "unit": "Planetary Fortress",
+        "reason": "Commonly put on distant expansions to stop harassment from Hellions, Zealots or Zerglings."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "Before Stimpack, Marines struggle against Zealots: at least one Bunker and a depot wall are recommended."
+      }
+    ],
+    "avoid": [
+      "Pure Marauder groups against Charge Zealots (they lose)",
+      "Siege Tanks in late-game TvP: immobile, and their friendly fire makes bio vulnerable to Zealots",
+      "Marines in the open before Stimpack"
+    ],
+    "needs": [
+      "Barracks Tech Lab: Stimpack, Concussive Shells",
+      "Factory and Armory (Hellbat)",
+      "Factory (Widow Mine)",
+      "Engineering Bay (Planetary Fortress)"
+    ],
+    "behaviour": [
+      "Kite: stutter-step backwards and never stand still against Zealots",
+      "Hellbats or Marauders in front, Marines behind, Widow Mines burrowed on the approach",
+      "Wall the natural early and keep a Bunker until Stimpack is done",
+      "Planetary Fortress or Bunker at outlying bases against run-bys and warp-ins"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Zealot_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Planetary_Fortress_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Adept",
+    "race": "Protoss",
+    "threat": "Ranged Gateway unit, ground targets only: 10 (+12 vs Light) at range 4, 70 HP + 70 shields; Psionic Transfer sends an invulnerable Shade (speed 5.5, 7 s) and teleports the Adept to it, so it slips past units into mineral lines and kills workers and Marines fast; Resonating Glaives adds 45% attack speed.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "In-game help lists the Adept as weak to Marauders (Armored, so the Light bonus does not apply)."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "A counter to early Gateway units that out-ranges Adepts; in-game help lists the Cyclone as strong vs Adepts."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "'A strong counter to attempts to mass Adepts, and or Phoenix'."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] Adepts have no anti-air attack."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "[inferred] Shades pass through units and Force Fields but not buildings: a complete wall with a Bunker keeps them out."
+      }
+    ],
+    "avoid": [
+      "Small Marine groups and SCV lines (Light)",
+      "Hellions and Reapers (Light, so they take the bonus damage)",
+      "Feeding small Medivac drops one at a time into Adepts plus Phoenixes"
+    ],
+    "needs": [
+      "Barracks with Tech Lab (Marauder)",
+      "Factory with Tech Lab (Cyclone)",
+      "Factory (Widow Mine)",
+      "Complete building wall at the ramp"
+    ],
+    "behaviour": [
+      "Close the wall: Shades cannot pass buildings",
+      "When Shades head for a mineral line keep defenders on both the Shade and the Adepts, because the transfer can be cancelled",
+      "Adepts fall off in the mid game: hold with Marauders, Cyclone or Mines and do not over-react"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Adept",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Stalker",
+    "race": "Protoss",
+    "threat": "Fast (4.13) ranged Gateway unit hitting ground and air: 13 (+5 vs Armored) at range 6, 80 HP + 80 shields, Armored; Blink (range 8) jumps cliffs into the main, dives on Tanks, Medivacs and Liberators and escapes.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "Concussive Shells 'slows Stalkers to a crawl and makes them easy prey'; bonus vs Armored; in-game help lists the Stalker as weak to Marauders."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "'Multiple Tanks are very strong against Stalkers', which take 70 damage per siege shot."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "EMP removes all 80 shields; the Liberator page notes a +2 weapons Liberator then one-shots a Stalker (two shots without EMP)."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Deals considerable damage to Stalkers and can snipe them before Blink is researched."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "[inferred] Early Zealot + Stalker pressure kills Terrans whose wall is not finished; a Bunker-backed wall holds it."
+      }
+    ],
+    "avoid": [
+      "Unescorted Medivac drops, Liberators, Banshees and Vikings (Stalkers are 'excellent' against Terran air harassment and Blink past Liberator zones)",
+      "Reapers (listed as weak to Stalkers)",
+      "Spending Stimpack to chase Stalkers that Blink away",
+      "Widow Mines once Stalkers have detection (range 6 against trigger range 5)"
+    ],
+    "needs": [
+      "Barracks with Tech Lab: Marauders, Concussive Shells, Stimpack",
+      "Factory with Tech Lab (Siege Tank, Cyclone)",
+      "Ghost Academy (Ghost)"
+    ],
+    "behaviour": [
+      "Do not stim-chase Blink Stalkers: they bait Stimpack and Medivac energy and then leave",
+      "Marauders in front; Stalkers without Blink cannot get away from Concussive Shells",
+      "Watch the main-base cliff edges for Blink-ins (they need vision from an Observer or a Hallucination)",
+      "Keep Tanks behind the bio: Blink is used to pick off the first few Tanks"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Stalker_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Reaper_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Sentry",
+    "race": "Protoss",
+    "threat": "Gateway caster, 40 HP + 40 shields, weak beam (6 damage, range 5): Force Field (range 9, 11 s) blocks ramps, splits armies, traps Marauders and stops SCVs repairing Bunkers; Guardian Shield removes 2 damage from every ranged hit within 4.5 (Marine damage drops by a third); Hallucination scouts. 4.10 note: the Sentry was still Light and slower (3.15); the Light tag was removed in 5.0.13.",
+    "terran_counters": [
+      {
+        "unit": "Ghost",
+        "reason": "EMP 'entirely removes the impact of High Templar and Sentries from the battle'."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "'Particularly useful against Protoss spellcasters, the Sentry and High Templar'."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "[inferred] A 10-20 damage shot loses far less to Guardian Shield's -2 than a Marine's 6."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred] Out-ranges Force Field (9) and its heavy shots are barely reduced by Guardian Shield."
+      },
+      {
+        "unit": "Thor",
+        "reason": "[inferred] Massive units shatter Force Fields on contact."
+      },
+      {
+        "unit": "Reaper",
+        "reason": "Early game only: there is a Reaper + Marine timing against Sentry-first openings (two or more Reapers beat a Sentry, one does not)."
+      }
+    ],
+    "avoid": [
+      "Marines as the only damage dealers under Guardian Shield",
+      "Walking up a ramp or through a choke that can be Force Fielded",
+      "SCV-repaired Bunkers as the whole defence: Force Fields cut the SCVs off"
+    ],
+    "needs": [
+      "Ghost Academy (Ghost)",
+      "Factory (Hellion)",
+      "Barracks with Tech Lab (Marauder)"
+    ],
+    "behaviour": [
+      "Target the Sentries first or EMP them before engaging; the page calls the Sentry a high-priority target",
+      "Fight in the open, not on ramps; if Force Fields split the army, pull the cut-off part back",
+      "Force Fields last 11 s: wait them out rather than fight divided"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Sentry_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Reaper_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "High Templar",
+    "race": "Protoss",
+    "threat": "Slow, fragile caster (40 HP + 40 shields): Psionic Storm damages everything in an area over time and devastates clumped Marines and Marauders; Feedback empties a caster's energy and deals 0.5 damage per point (Ghosts, Medivacs, Ravens, Banshees); two Templar merge into an Archon. 4.10 note: per the page's patch history Storm had radius 1.5 and range 9 (radius 2, range 8, 100-110 damage over 6 s since 5.0.15) and Feedback had range 9 (10 since 4.12); the 4.10 Storm damage of 80 over about 2.9 s is general knowledge, not on the page.",
+    "terran_counters": [
+      {
+        "unit": "Ghost",
+        "reason": "EMP (range 10) removes the energy needed for Storm and Steady Targeting one-shots a Templar; note Templar can Feedback the Ghost first ('counters each other')."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "'Particularly useful against Protoss spellcasters, the Sentry and High Templar'."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Terrans used Snipe 'or lone Marauders to pick off the Templar' that step forward."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Templar are often carried in a Warp Prism, which 'must be protected from Vikings at all costs'."
+      }
+    ],
+    "avoid": [
+      "Clumped Marines and Marauders (armies clump when moved as one group)",
+      "Medivacs, Ravens, Banshees and Ghosts with high energy inside Feedback range",
+      "Widow Mines and Marines bunched together near Templar ('caution must be exercised')"
+    ],
+    "needs": [
+      "Ghost Academy and Barracks with Tech Lab (Ghost)",
+      "Factory (Hellion)",
+      "Starport (Viking)"
+    ],
+    "behaviour": [
+      "Split before engaging and walk out of a Storm immediately: the damage is over time",
+      "EMP the Templar before they cast; spread the Ghosts so one Feedback or Storm does not catch them all",
+      "A freshly warped-in Templar has 50 energy and needs about 45 s to reach the 75 for a Storm: attack inside that window",
+      "Shoot down the Warp Prism that carries the Templar"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/High_Templar_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Dark Templar",
+    "race": "Protoss",
+    "threat": "Permanently cloaked melee assassin: 45 damage per hit (kills any worker in one hit), 40 HP + 80 shields, speed 3.94; Shadow Stride blinks 8 range to dodge detectors; arrives by hidden Pylon or Warp Prism and two of them out-damage a building under construction.",
+    "terran_counters": [
+      {
+        "unit": "Missile Turret",
+        "reason": "Static detector: 'Missile Turrets can minimize damage taken from Dark Templar'."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Orbital Command scans give detection before a Turret or Raven exists; save energy as soon as Dark Templar are suspected."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Its primary TvP role: a mobile detector 'providing protection from Dark Templar'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "'In a pinch' EMP reveals Dark Templar for a short time."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Any army unit kills it once revealed: Dark Templar are 'fragile when detected'."
+      }
+    ],
+    "avoid": [
+      "Spending all Orbital Command energy on MULEs (Dark Templar strike right after a MULE is dropped)",
+      "Leaving SCVs mining next to an undetected Dark Templar",
+      "Moving the army out with no detector at home or with the army"
+    ],
+    "needs": [
+      "Engineering Bay (Missile Turrets)",
+      "Orbital Command with 50 energy banked",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "When a Dark Shrine or a Dark Templar is seen: one Missile Turret at each mineral line and near production, and keep one scan banked",
+      "Pull SCVs away from an undetected Dark Templar, scan, then kill it with Marines",
+      "A Turret at the bottom of a ramp still detects up the cliff if another unit gives vision there",
+      "Bring a Raven or scan energy with the army; after detection is out, Protoss merges leftover Dark Templar into Archons"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Dark_Templar_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Detector"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Archon",
+    "race": "Protoss",
+    "threat": "Massive splash attacker hitting ground and air: 25 (+10 vs Biological) at range 3, 350 shields over only 10 HP, speed 3.94, immune to Concussive Shells' slow; crushes Marine/Marauder clumps and is the most durable Protoss unit against Siege Tank fire.",
+    "terran_counters": [
+      {
+        "unit": "Ghost",
+        "reason": "'Apart from Ghosts ... there is no one unit that works especially well against the Archon': each EMP removes 100 of its 350 shields."
+      },
+      {
+        "unit": "Thor",
+        "reason": "In-game help lists the Archon as weak to Thors (mechanical, so the Biological bonus does not apply)."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "[inferred] Range 6 against its range 3 allows kiting and focus fire; it cannot be slowed."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[general knowledge, not stated on the page] 75 single-target damage from outside its range 3."
+      }
+    ],
+    "avoid": [
+      "Clumped Marines and Marauders (bonus vs Biological plus splash)",
+      "Counting on Siege Tanks: the non-Armored Archon soaks Tank fire",
+      "Medivacs or Vikings stacked within range 3 (it hits air)"
+    ],
+    "needs": [
+      "Ghost Academy and Barracks with Tech Lab (Ghost)",
+      "Factory with Tech Lab and Armory (Thor)"
+    ],
+    "behaviour": [
+      "EMP first, then focus fire one Archon at a time ('the way to counter Archons is by simply focus firing them')",
+      "Kite backwards: its range is only 3",
+      "Finish damaged Archons: Protoss pulls them out so the shields recharge"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Archon_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Immortal",
+    "race": "Protoss",
+    "threat": "Robotics unit attacking ground only: 20 (+30 vs Armored) at range 6, 200 HP + 100 shields plus Barrier absorbing 100 damage; four shots kill a Siege Tank; hard counter to Cyclones and strong against Thors and Marauders; often dropped or juggled with a Warp Prism. 4.10 note: cost 275/100 and a slightly faster attack (cooldown 1.04).",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "In-game help lists the Immortal as weak to Marines (Light, so no bonus damage is taken)."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "EMP is 'especially helpful against heavily shielded units such as the Immortal'."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "With EMP, the Marauder's bonus vs Armored takes Immortals down and fewer Marines are needed."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] The Immortal has no anti-air attack."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Same reason; 75 single-target damage."
+      }
+    ],
+    "avoid": [
+      "Siege Tanks in small numbers",
+      "Cyclones ('Immortals are a hard counter to them')",
+      "Thors without Ghost support",
+      "Marauder-only armies"
+    ],
+    "needs": [
+      "Barracks with Reactor and Stimpack (Marines)",
+      "Ghost Academy (Ghost)",
+      "Starport (Banshee needs a Tech Lab)"
+    ],
+    "behaviour": [
+      "Marine-heavy bio, EMP on the Immortals before engaging",
+      "Shoot the Warp Prism that picks Immortals up between volleys",
+      "Two Immortals in a Prism are a known SCV-line drop: keep a few units at home"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Immortal_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Colossus",
+    "race": "Protoss",
+    "threat": "Tall siege walker with line splash perpendicular to its line of fire: 10x2 (+5 vs Light) at range 7, 9 with Extended Thermal Lance; walks over cliffs; attacks ground only but is itself hit by anti-air weapons; melts Marine-heavy armies. 4.10 note: 200 HP + 150 shields (250 + 100 since 5.0.14), which is what the Viking shot counts on the Viking page assume.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "'Colossi are hard countered by Vikings' from range 9: 5 Vikings three-shot a Colossus, 7 two-shot it, 14 one-shot it."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Colossi are 'very weak against large masses of Marauders' (no Light bonus taken, bonus vs Armored dealt)."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "'Can outrange Colossus'."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix disables a Colossus long enough for bio to reposition or kill it."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "The only Terran ground unit that out-ranges Extended Thermal Lance (13 vs 9)."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "In-game help lists the Banshee as strong vs Colossus."
+      }
+    ],
+    "avoid": [
+      "Marine-heavy armies without Vikings: Marine micro cannot mitigate Colossus splash",
+      "Widow Mines and Marines bunched in its line of fire",
+      "Fighting in chokes"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Barracks with Tech Lab (Marauders)",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Build Vikings in a set number per Colossus (5-7) and focus fire the Colossi from range 9 while the bio holds the front",
+      "Marauders in front, Marines spread behind",
+      "Do not over-build Vikings: Protoss follows Colossi with Disruptors or Storm, which Vikings do not answer"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Colossus_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Disruptor"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Disruptor",
+    "race": "Protoss",
+    "threat": "No normal attack: Purification Nova is a steerable ball (speed 5.95) that detonates after about 2 s for splash damage to ground units only, hurting Protoss units too. It one-shots Marines, Hellions, Reapers and Widow Mines; two Novas kill Marauders, Ghosts, Hellbats, Cyclones and Siege Tanks. 100 HP + 100 shields. 4.10 note: 145 damage (+55 vs shields), radius 1.5, 21.4 s cooldown (100/200 damage and 17 s on the current page).",
+    "terran_counters": [
+      {
+        "unit": "Medivac",
+        "reason": "The Nova 'can be countered with skilled micromanagement': units can dodge 'or escape into the air'."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "'Disruptors don't kill aircraft'; Liberators force Protoss on to Carriers or Tempests, though the Disruptor out-ranges the Liberator's zone."
+      },
+      {
+        "unit": "Thor",
+        "reason": "In-game help lists the Disruptor as weak to Thors (a Thor takes four Novas)."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Kites and deals 'great damage' to Disruptors, but dodging gets harder once Marauders clump."
+      },
+      {
+        "unit": "Viking",
+        "reason": "[inferred] Disruptors are 'best used with a Warp Prism', which Vikings kill."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "[inferred] EMP removes its 100 shields, half of its total health."
+      }
+    ],
+    "avoid": [
+      "Clumped bio",
+      "Sieged Tanks and Widow Mines within reach ('very good against ground units that cannot move'; Nova range equals siege range)",
+      "Standing still when a Nova is in flight"
+    ],
+    "needs": [
+      "Starport (Medivacs, Liberators, Vikings)",
+      "Barracks with Tech Lab (Marauders)",
+      "Factory with Tech Lab and Armory (Thor)"
+    ],
+    "behaviour": [
+      "Liquipedia names no hard counter: the response is control. When a Nova is launched, split away from it or load the targeted clump into Medivacs",
+      "The Disruptor is immobile while its Nova is active and then on cooldown: that is the moment to attack",
+      "Never keep the army in one clump; keep Tanks unsieged or out of reach"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Disruptor",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Observer",
+    "race": "Protoss",
+    "threat": "Permanently cloaked flying detector and scout with no attack, sight 11: reveals Banshees, Ghosts and burrowed Widow Mines and reports army movements; Protoss keeps 2-3 with the army and often one at your natural choke. 4.10 note: 40 HP + 20 shields and speed 3.01.",
+    "terran_counters": [
+      {
+        "unit": "Raven",
+        "reason": "In TvP Ravens allow 'the Terran to destroy scouting Observers'."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "In-game help lists the Observer as weak to Missile Turrets; Turret detection range equals Observer sight (11)."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "'The only real threats to Observers are scan and mobile detection'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "'In a pinch' EMP reveals Observers for a short time."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[inferred] Any anti-air unit kills the fragile Observer once it is revealed."
+      }
+    ],
+    "avoid": [
+      "Cloaked Banshee, Ghost or Widow Mine play while Observers are alive"
+    ],
+    "needs": [
+      "Starport with Tech Lab (Raven)",
+      "Engineering Bay (Missile Turret)",
+      "Orbital Command energy (Scanner Sweep)"
+    ],
+    "behaviour": [
+      "Scan or bring a Raven where Observers usually sit (your natural choke, above the Protoss army) and shoot them",
+      "Kill the Observers before committing cloaked units; Photon Cannons are the Protoss fallback detector"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Observer_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Photon_Cannon_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Warp Prism",
+    "race": "Protoss",
+    "threat": "Unarmed flying transport (8 cargo, picks units up from a distance) that deploys into a mobile Pylon for warp-ins: Zealot or Dark Templar warp-ins and Immortal, Archon, Disruptor or Templar drops on mineral lines; 80 HP + 100 shields, speed 4.13 (5.36 with Gravitic Drive). 4.10 note: 200 minerals and pick-up range 6 in 4.10.0; 250 minerals and range 5 from the 4.10.1 balance update.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Vikings 'deal bonus damage to prisms' and the Prism has low HP; it 'must be protected from Vikings at all costs'."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Listed as a suitable answer to early harassing units such as Warp Prisms (long Lock On reach)."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "A Prism needs +1 air armour plus the speed upgrade to fly over a Turret and survive."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[general knowledge, not stated on the page] Marines at home shoot it down while it is deployed and immobile."
+      }
+    ],
+    "avoid": [
+      "Leaving the main with no units or Turrets",
+      "Shooting the juggled Immortal or Disruptor while the Prism stays alive"
+    ],
+    "needs": [
+      "Starport (Viking)",
+      "Factory with Tech Lab (Cyclone)",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "Kill the Prism first: it ends both the warp-in and the pick-up micro",
+      "In Phasing Mode the Prism cannot move: hit it then",
+      "Turrets on main-base edges and a few units kept at home",
+      "Protoss uses Prism warp-ins to pull your army home and then hits the natural: answer with a small detachment, not everything"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Warp_Prism_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/High_Templar_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Phoenix",
+    "race": "Protoss",
+    "threat": "Fastest Protoss flyer (5.95), air-to-air only: 5x2 (+5 vs Light) at range 5 (+2 with Anion Pulse-Crystals), fires while moving; Graviton Beam (range 4, 7 s, 50 energy) lifts a non-massive ground unit so other Phoenixes can shoot it: workers, Siege Tanks, Cyclones; hunts Medivacs, Banshees, Liberators and Vikings.",
+    "terran_counters": [
+      {
+        "unit": "Widow Mine",
+        "reason": "'A strong counter to attempts to mass Adepts, and or Phoenix'."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "'Can also be used to ward off Phoenix harass'."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Out-ranges Phoenixes but only goes 'relatively even' without micro; Vikings fare worse against light, fast air."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "In-game help lists the Liberator as strong vs Phoenix (splash anti-air)."
+      },
+      {
+        "unit": "Thor",
+        "reason": "[inferred] Explosive Payload splash has a bonus vs Light and Phoenixes stack up."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Described as a counter to early-game Stargate units."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[general knowledge, not stated on the page] Marines next to the unit being lifted shoot the stationary Phoenix."
+      }
+    ],
+    "avoid": [
+      "Banshees and unescorted Medivac drops (Phoenixes are built to stop them)",
+      "Lone Siege Tanks, Cyclones, Liberators or Ravens with no anti-air next to them",
+      "Small drops fed one at a time into Phoenix + Adept defences"
+    ],
+    "needs": [
+      "Factory (Widow Mine)",
+      "Engineering Bay (Missile Turrets)",
+      "Starport (Viking, Liberator)"
+    ],
+    "behaviour": [
+      "Turret at each mineral line when a Stargate is scouted",
+      "Keep Marines or Mines beside Tanks and Cyclones so a Graviton Beam is punished",
+      "Phoenixes cannot attack ground: do not pull the army for them, just protect workers and air units"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Phoenix_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Adept"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Void Ray",
+    "race": "Protoss",
+    "threat": "Armoured flyer with a beam that hits air and ground: 6 (+4 vs Armored), +6 more vs Armored for 14.3 s with Prismatic Alignment, range 6; 150 HP + 100 shields; melts Thors, Tanks, Battlecruisers and buildings; early proxy Void Rays are a known rush. 4.10 note: speed 3.5 and no Flux Vanes speed upgrade yet (added in 4.11).",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "'Sufficient numbers of Marines (especially with Stimpack) ... can deal with Void Rays'; the standard Terran composition is 'very strong versus it'."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Out-ranges it 9 to 6: 'on an equal supply basis, Vikings will be able to take out Void Rays'."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "'Decent against uncharged, lone Void Ray attacks' but falls quickly to several charged ones."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Described as a counter to early-game Stargate units."
+      }
+    ],
+    "avoid": [
+      "Thors, Siege Tanks and Battlecruisers without Marine or Viking cover",
+      "Liberators (Void Rays are 'a useful counter' to them)",
+      "Missile Turrets as the only defence"
+    ],
+    "needs": [
+      "Barracks with Reactor; Stimpack",
+      "Starport (Viking)",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "Stimmed Marines are enough: do not over-react with tech switches",
+      "Vikings kite at range 9; Void Rays are 25% slower while Prismatic Alignment is active",
+      "Void Rays near a Stargate opening sit at home to shoot boosted Medivacs: expect drops to take heavy damage"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Void_Ray_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Oracle",
+    "race": "Protoss",
+    "threat": "Fast (5.6) flying harasser and caster, 100 HP + 60 shields: Pulsar Beam does 15 (+7 vs Light) to ground units only at range 4 while its energy lasts, killing an SCV in three hits and a Marine without Combat Shield in two; Revelation reveals cloaked and burrowed units in an area; Stasis Ward is a cloaked trap that freezes ground units. 4.10 note: Armored instead of Light (since 4.8.2); Revelation cost 50 energy and lasted 30 s (25 energy, 15-20 s since 4.12).",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "Six Marines are needed ('5 cannot kill an Oracle'); one Oracle handles up to five Marines without Combat Shield."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "'A strong choice to defend from Oracle harass, placed in close proximity to mineral lines'."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "'An effective counter to Oracles as they can one shot them'."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Out-ranges Oracles; a Cyclone is 'usually made to defend against Oracles blind anyways'."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Used 'to deter Protoss air units, especially Oracle harassment'."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix is 'highly effective against the Protoss Oracle'."
+      }
+    ],
+    "avoid": [
+      "Fewer than six Marines at home against a Stargate opening",
+      "SCVs left mining under the beam",
+      "Walking the army over Stasis Wards with no detection"
+    ],
+    "needs": [
+      "Barracks with Reactor (six Marines quickly)",
+      "Engineering Bay early (Missile Turrets)",
+      "Factory with Tech Lab (Cyclone) or Factory (Widow Mine)"
+    ],
+    "behaviour": [
+      "Against a Stargate opening: six Marines and an Engineering Bay before the Oracle arrives, then one Turret close to each mineral line",
+      "Move SCVs away from the beam and towards the Marines or Turret",
+      "The beam costs 25 energy to switch on and about 2 per second after: an Oracle that cannot find targets runs dry",
+      "Stasis Wards are cloaked; scan or bring a Raven through chokes in the late game"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Oracle_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Reaper_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Tempest",
+    "race": "Protoss",
+    "threat": "Long-range capital ship: 40 damage to ground at range 10 and 30 (+22 vs Massive) to air from even further, slow rate of fire, sight 12 so it relies on spotters (Observer, Oracle Revelation); picks apart sieged or immobile armies and Battlecruisers. 4.10 note: anti-air range 15 (14 from 4.11, 13 since 5.0.14), 150 HP + 125 shields (200 + 100 from 4.11), supply 5.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "In-game help lists the Tempest as weak to Vikings; 'building a lot of Vikings' is a listed Terran response (at the cost of ground production)."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Stimmed Marines 'close the distance rapidly against isolated Tempests and destroy them in relative ease'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "The mech response: Thors and Tempests are 'reasonably evenly matched', but Tempests are faster and can avoid them."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix disables a Tempest for its duration."
+      },
+      {
+        "unit": "Battlecruiser",
+        "reason": "Yamato the Tempests first; after an EMP one Yamato kills a Tempest."
+      }
+    ],
+    "avoid": [
+      "Staying sieged or stationary under Tempest fire: 'waiting is punished'",
+      "Battlecruisers and Liberators as the answer (Tempest has a bonus vs Massive; in-game help lists it as strong vs Liberators)",
+      "Stimming into Tempests that are covered by Disruptors or Colossi"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Stimpack",
+      "Factory with Tech Lab and Armory (Thor)",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Decide at once: move forward onto the Tempests or fall back out of range; do not hold position",
+      "Kill the spotter (Observer, Oracle) so the Tempest loses its range advantage",
+      "Vikings focus fire one Tempest at a time"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Tempest_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Battlecruiser_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Carrier",
+    "race": "Protoss",
+    "threat": "Capital ship that fights through 8 Interceptors (5x2 each, about 37 DPS) against ground and air: launches at range 8 and keeps attacking out to a leash range of 12; 300 HP + 150 shields, armour 2, slow (2.62); devastating against mech with little anti-air and against units that auto-target the Interceptors.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Soft counter: 4 Vikings beat one Carrier and 6 beat two if they focus fire; they cannot kite once Interceptors have a target."
+      },
+      {
+        "unit": "Battlecruiser",
+        "reason": "'Extremely dangerous' for Carriers: armour 3 cuts Interceptor damage to 40% and Yamato Cannon cripples or kills a Carrier."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Cost-for-cost 'a good defense' if they get in range; a position with Marines and Missile Turrets 'can quickly turn Interceptor squadrons into dust'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "High Impact Payload is the Thor's anti-capital-ship weapon (range 11)."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix is 'very effective when used against units such as Carriers'."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "Cannot out-range Carriers but is 'very potent for clearing out Interceptors'."
+      }
+    ],
+    "avoid": [
+      "Mech with little anti-air (Hellion, Siege Tank, Banshee compositions)",
+      "Auto-targeting: 'the AI will target the individual Interceptors first, not the Carriers themselves'",
+      "Chasing Carriers with Marines over open ground (leash range 12 beats Marine range)"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Starport with Tech Lab and Fusion Core; Weapon Refit (Battlecruiser)",
+      "Engineering Bay / Armory armour upgrades",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "Give explicit attack orders on the Carriers themselves; a plain attack-move shoots Interceptors",
+      "Armour upgrades matter: each Interceptor hit is only 5, so every armour point removes a large share of the damage",
+      "Fight next to Missile Turrets; Vikings focus fire one Carrier at a time",
+      "Carriers auto-launch at anything in range: a floating building can bait Interceptors into your anti-air"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Carrier_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Mothership",
+    "race": "Protoss",
+    "threat": "Unique capital ship (one per player), 350 HP + 350 shields, attacks ground and air at range 7: cloaks nearby Protoss units and buildings, Time Warp slows movement and attacks in an area, Mass Recall teleports the army. 4.10 note: the cloak was a permanent passive aura (a 20 s activated ability only since 5.0.12), Time Warp affected ground units and structures only (air too from 4.11), cost 400/400.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "In-game help lists the Mothership as weak to Vikings; with Vikings and EMP available 'Mothership play is usually ineffective against Terran'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "EMP reveals the cloaked units around it and strips shields."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Terran depends on scans against the cloak; several Orbital Commands make that affordable."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Detector, and Interference Matrix is 'very effective' against the Mothership; Ravens are usually picked off in late-game fights."
+      },
+      {
+        "unit": "Thor",
+        "reason": "[inferred] High Impact Payload has a bonus vs Massive air units."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "[inferred] Static detection for defensive fights."
+      }
+    ],
+    "avoid": [
+      "Engaging the cloaked army with no scan energy, Raven or EMP ready",
+      "Fighting inside a Time Warp"
+    ],
+    "needs": [
+      "Starport (Vikings)",
+      "Ghost Academy (Ghost)",
+      "Several Orbital Commands with banked energy",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Bank scans before the fight and focus fire the Mothership: when it dies the cloak ends",
+      "Step out of Time Warp areas before engaging",
+      "Keep Ravens behind the army; they are the first target"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Mothership_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Photon Cannon",
+    "race": "Protoss",
+    "threat": "Protoss static defence and detector: 20 damage to ground and air at range 7, 150 HP + 150 shields, sight and detection range 11; works only while powered by a Pylon; also used offensively in a Cannon Rush inside your base.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "Cannon Rush page: Tanks in Siege Mode 'outrange cannons by a significant amount'."
+      },
+      {
+        "unit": "Marine",
+        "reason": "'Excellent at taking out Probes constructing Pylons'; two Marines destroy a Cannon that is still warping in."
+      },
+      {
+        "unit": "SCV",
+        "reason": "Three SCVs destroy a Cannon if they attack the moment it is placed."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Defender Mode range 10 exceeds the Cannon's range 7."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "A Tactical Nuke one-shots static defence other than a Planetary Fortress."
+      }
+    ],
+    "avoid": [
+      "Cloaked Banshees or Ghosts near Cannons (they are detectors)",
+      "Attack-moving bio into finished Cannons supported by Shield Batteries"
+    ],
+    "needs": [
+      "Barracks (Marines)",
+      "Factory with Tech Lab (Siege Tank)"
+    ],
+    "behaviour": [
+      "Cannon Rush: when a Forge-first with a single Pylon is scouted, check your own base; kill the Probe and the first Pylon with Marines and SCVs before Cannons finish",
+      "Lift off buildings that are inside Cannon range (even the Command Center) and land them elsewhere",
+      "Finished Cannons: kill the powering Pylon to switch them off, or out-range them with Siege Tanks"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Photon_Cannon_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Photon_Cannon_Rush",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Shield Battery",
+    "race": "Protoss",
+    "threat": "Protoss support structure: restores about 50 shields per second to one unit or building within range 6, spending 1 energy per 3 shields (a full battery adds up to 300 shields to a fight); makes attacks into Protoss bases, Cannon positions and proxy Void Ray pushes inefficient. 4.10 note: 150 HP + 150 shields (200 + 200 since 5.0.14) and no Nexus Battery Overcharge (added in 4.12).",
+    "terran_counters": [
+      {
+        "unit": "Ghost",
+        "reason": "[inferred from the Ghost page] EMP removes up to 100 energy and shields from buildings too, which empties a Battery."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred] Range 13 against the Battery's restore range 6."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "Two Banshees one-shot Probes, which makes Batteries 'ineffective' at saving workers (one Banshee is out-healed for about 13 s)."
+      }
+    ],
+    "avoid": [
+      "Long, low-damage fights next to Batteries",
+      "Single-unit harassment into a Battery-covered mineral line"
+    ],
+    "needs": [
+      "Ghost Academy (Ghost)",
+      "Factory with Tech Lab (Siege Tank)",
+      "Starport with Tech Lab (two Banshees)"
+    ],
+    "behaviour": [
+      "Liquipedia lists no counter for the Shield Battery; the entries here are inferred",
+      "A Battery restores one target at a time and a unit can be restored by only one Battery: burst single targets, or kill the Battery itself",
+      "Fight away from Batteries when you have the choice"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Shield_Battery",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)"
+    ],
+    "confidence": "low"
+  },
+  {
+    "unit": "Zergling",
+    "race": "Zerg",
+    "threat": "Cheap melee swarm unit (two per egg, half a supply each): 5 damage, 35 HP; with Metabolic Boost it is the fastest ground unit in the game, surrounds and pins Marines and Marauders, screens Banelings and runs into bases for counter-attacks; Adrenal Glands adds 42.9% attack speed at Hive.",
+    "terran_counters": [
+      {
+        "unit": "Hellion",
+        "reason": "In-game help lists the Zergling as weak to Hellions: Zerglings 'melt to the area-of-effect flame attacks'; good micro kills large numbers, but not on creep."
+      },
+      {
+        "unit": "Hellbat",
+        "reason": "In-game help: strong vs Zerglings; better than the Hellion in a direct fight and 'even more effective against melee troops in chokes'."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "'Commonly used as an anti-melee unit against Zealots and Zerglings'; in-game help: strong vs Zerglings."
+      },
+      {
+        "unit": "Marine",
+        "reason": "With upgrades and Medivacs Marines are 'very effective against Zerglings and Mutalisks'; before Stimpack they are not."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Splash against 'masses of smaller units'."
+      },
+      {
+        "unit": "Planetary Fortress",
+        "reason": "Commonly used on distant expansions to stop harassment from Hellions, Zealots or Zerglings."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "Early game: at least one Bunker plus a Supply Depot wall is recommended until Stimpack."
+      }
+    ],
+    "avoid": [
+      "Marauders without Marines or Hellbats ('weak against Zerglings', quickly surrounded)",
+      "Thors, Cyclones and Ghosts on their own (all listed as weak to Zerglings)",
+      "Hellions fighting on creep, where Speedlings surround them",
+      "Immobile mech with undefended bases: Zerglings 'fare well against mech' through counter-attacks"
+    ],
+    "needs": [
+      "Factory, Reactor preferred (Hellions, Widow Mines); Armory for Hellbats",
+      "Barracks Tech Lab: Stimpack, Combat Shield",
+      "Supply Depot wall and Bunker at the natural",
+      "Engineering Bay (Planetary Fortress, upgrades)"
+    ],
+    "behaviour": [
+      "Wall off and keep a Bunker until Stimpack is done",
+      "Fight off creep; Hellbats or Marauders at the front so the Marines cannot be surrounded",
+      "Expect run-bys whenever the army leaves: wall, Bunker or Planetary Fortress at each base",
+      "Hellion micro (4M FAQ, HotS era): fire into the body of the Zergling pack, then move immediately; never fight Speedlings on creep"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Zergling_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Planetary_Fortress_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Baneling",
+    "race": "Zerg",
+    "threat": "Suicide splash unit morphed from a Zergling: explodes on contact or on death in radius 2.2, 80 damage to buildings; 30 HP, speed 3.5 (+1.05 and +5 HP with Centrifugal Hooks); two kill a Marine and one kills a stimmed Marine without Combat Shield; can burrow as a mine or be dropped from Overlords. 4.10 note: 20 (+15 vs Light) damage (16 +19 on the current page; the 35 total vs Light is unchanged).",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "Banelings are 'very vulnerable to Widow Mines and Siege Tanks that are properly target fired, being one shot by the splash damage of both'."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "Same statement: one Mine shot kills every Baneling in its splash; Tanks and Mines 'are needed to accompany the Marines' once Centrifugal Hooks is done."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "In-game help lists the Baneling as weak to Marauders (7-9 Banelings per Marauder); Marauders at the front force Zerg to target manually."
+      },
+      {
+        "unit": "Hellbat",
+        "reason": "'A single Hellbat can tank 4 baneling hits', making it decent cover for Marines; in mech armies Banelings counter clumped Hellbats."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Only with Combat Shield and splitting: a stimmed Marine with Combat Shield survives one Baneling."
+      }
+    ],
+    "avoid": [
+      "Clumped Marines",
+      "Walls made of Supply Depots or add-ons side by side: 5 Banelings kill a Supply Depot (Baneling Bust)",
+      "Clumped Hellbats in mech armies",
+      "Walking the army over ground that may hide burrowed Banelings"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Factory with Reactor (Widow Mines; Drilling Claws from a Tech Lab)",
+      "Barracks Tech Lab: Combat Shield, Stimpack",
+      "Raven or scan energy if Burrow is researched"
+    ],
+    "behaviour": [
+      "Split (4M FAQ, HotS era): cut the bio facing the Banelings into three groups; the nearest fights, the other two move apart by 4-8 Marine lengths",
+      "Marauders or Hellbats in front; target-fire the Banelings with Tanks",
+      "Spread Widow Mines about one firing-range diameter apart, never clumped (4M FAQ)",
+      "Do not fight on creep; pull back and let Banelings run into Mines and Tank fire",
+      "Against a Baneling Bust, wall with production buildings and a Bunker rather than adjacent depots",
+      "If Burrow is researched, Banelings wait as mines: scan or bring a Raven before crossing chokes"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Baneling_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Baneling_Bust",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Queen",
+    "race": "Zerg",
+    "threat": "Hatchery-built defender, 175 HP with neither the Light nor the Armored tag: 4x2 to ground at range 5 and 9 to air; Transfusion heals 75 at once plus 50 over time; very slow off creep (1.31); shuts down early Hellion, Reaper, Banshee and Viking harassment and spreads creep. 4.10 note: anti-air range 8 (7 since 4.12), cost 150, and Transfusion still worked off creep (creep-only since 5.0.9).",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "In-game help lists the Queen as weak to Marines; upgraded Marines with Medivacs move onto creep to 'pick off Queens' (4M FAQ)."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "'A Banshee can defeat one Queen, and with Cloak this becomes a non-issue'."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "With +1 attack a Liberator two-shots Queens (Harassment page)."
+      },
+      {
+        "unit": "Hellbat",
+        "reason": "Hellbats 'have a bit more damage than Hellions, can pressure Queens'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Queens take bonus damage only from Archons and the Ghost's snipe; two Steady Targeting shots kill one."
+      }
+    ],
+    "avoid": [
+      "Hellions alone into several Queens (in-game help: Queen strong vs Hellion)",
+      "Reapers once Queens are out",
+      "Vikings, Medivacs or Banshees deep over creep into massed Queens"
+    ],
+    "needs": [
+      "Barracks with Reactor, Stimpack, Medivacs",
+      "Starport with Tech Lab and Cloaking Field (Banshee)",
+      "Starport (Liberator)"
+    ],
+    "behaviour": [
+      "Focus fire one Queen at a time to beat Transfusion",
+      "Queens are slow off creep: catch them away from it and clear creep tumours with scans",
+      "Extra Queens plus Spore Crawlers are the Zerg stop-gap against early air: a Banshee opening should expect them"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Queen_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellbat_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Harassment",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Roach",
+    "race": "Zerg",
+    "threat": "Cheap Armored tank unit: 145 HP, 16 damage at range 4 to ground only, speed 3.15 (+1.05 with Glial Reconstitution); regenerates quickly while burrowed and, with Tunneling Claws, moves while burrowed; Roach/Ravager timings with +1/+1 and speed 'can often end the game' before the 8-minute mark.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "'Very effective against Roach based armies, especially when paired with Medivacs'; in-game help lists the Roach as weak to Marauders."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "'Shuts down Armored units once a suitable number has been reached'; have Tank, Cyclone or Banshee production ready when a Roach Warren is seen, before Medivacs."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "'Quite essential' against early Roach rushes 'since neither Roaches, Ravagers or Zerglings can target air units'."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Faster than Roaches off creep; in-game help lists the Cyclone as strong vs Roaches."
+      },
+      {
+        "unit": "Bunker",
+        "reason": "If the Roach attack is scouted: 'multiple Bunkers and Marauder production'."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Detector against burrowed, moving Roaches (in-game help: Raven strong vs Roach)."
+      }
+    ],
+    "avoid": [
+      "Hellions ('not very effective against Roaches')",
+      "A quick third Command Center after Hellions with no Bunkers or Banshee (Roach attacks punish it)",
+      "Fighting Roaches at roughly equal supply with Marine-based bio (4M FAQ, HotS era)",
+      "Cyclones on creep, where Roaches are faster"
+    ],
+    "needs": [
+      "Barracks with Tech Lab: Marauders, Concussive Shells, Stimpack",
+      "Factory with Tech Lab (Siege Tank or Cyclone)",
+      "Starport with Tech Lab (Banshee)",
+      "Engineering Bay (Missile Turrets) if Tunneling Claws is suspected"
+    ],
+    "behaviour": [
+      "When a Roach Warren is scouted: Marauders, Bunkers at the natural, and Tank, Banshee or Cyclone production before Medivacs",
+      "Hellions are for delaying or counter-attacking, not for defending against Roaches",
+      "Missile Turrets and a Raven reveal burrowed Roaches before they reach mineral lines",
+      "Do not chase onto creep"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Roach_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marauder_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Roach_(Heart_of_the_Swarm)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Ravager",
+    "race": "Zerg",
+    "threat": "Morphed from a Roach and not Armored: 16 damage at range 6 to ground, 120 HP, speed 3.85; Corrosive Bile (range 9, lands about 2.5 s after launch, 60 damage ignoring armour, 7 s cooldown) hits ground and air and destroys Force Fields: three Biles kill a sieged Tank or a sieged Liberator, and they crack Bunkers.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "In-game help lists the Ravager as weak to Marauders."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Ravagers are slow to move and attack and unsupported 'will be quickly gunned down by anything more mobile'."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "Roaches, Ravagers and Zerglings cannot target air with their weapons; a moving Banshee avoids Biles."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "Faster than Roaches and Ravagers off creep."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Works only in numbers and when moved out of Biles: in-game help lists the Ravager as strong vs Siege Tanks."
+      }
+    ],
+    "avoid": [
+      "Stationary units inside Bile range 9: a few sieged Tanks, sieged Liberators, Bunkers, burrowed Widow Mines (the Mine is listed as weak to Ravagers)",
+      "Standing still on the Bile markers"
+    ],
+    "needs": [
+      "Barracks with Tech Lab: Marauders, Stimpack",
+      "Starport with Tech Lab (Banshee)",
+      "Factory with Tech Lab (Cyclone, Siege Tank)"
+    ],
+    "behaviour": [
+      "Dodge Biles: they land about 2.5 s after launch on a fixed spot, so move or unsiege the targeted unit",
+      "Engage with stimmed bio right after a Bile volley (7 s cooldown) and shoot the Ravagers first",
+      "Keep Liberators and Tanks outside range 9 or behind the bio"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Ravager",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Widow_Mine_(Legacy_of_the_Void)"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Hydralisk",
+    "race": "Zerg",
+    "threat": "Ranged Lair unit hitting ground and air: 12 damage with a fast attack (20.4 DPS), range 5 (+1 with Grooved Spines), 90 HP Light, slow off creep (3.15) until Muscular Augments; shuts down Banshees, Liberators and Medivac drops; often arrives by Nydus or behind Roaches.",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "In-game help lists the Hydralisk as weak to Siege Tanks; Hydralisks are 'considerably weak against area-of-effect damage'."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Unsupported Hydralisks struggle against 'masses of Marines'; in-game help lists the Marine as strong vs Hydralisks."
+      },
+      {
+        "unit": "Hellion",
+        "reason": "With Infernal Pre-Igniter, Hellions 'decimate large groups of Hydralisks' if they get in range or surround them."
+      },
+      {
+        "unit": "Hellbat",
+        "reason": "Bonus vs Light plus splash; named with Hellions as an area-damage threat to Hydralisks."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "Gets 'full value' against expensive units like Hydralisks or Ultralisks (zone them from outside their range)."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Steady Targeting one-shots a Hydralisk; the rifle does 10 +10 vs Light."
+      }
+    ],
+    "avoid": [
+      "Banshees, Vikings and Medivac drops into Hydralisk groups (in-game help: Banshee and Viking weak to Hydralisks)",
+      "Widow Mines: Hydralisks with Grooved Spines out-range unattended Mines (the 4M FAQ drops Mines once Hydralisks appear)",
+      "Marines alone at a range disadvantage (6 vs 5 after Grooved Spines)"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tanks)",
+      "Barracks with Reactor, Stimpack",
+      "Factory; Infernal Pre-Igniter; Armory (Hellbat)",
+      "Starport (Liberator)"
+    ],
+    "behaviour": [
+      "Add Siege Tanks behind the bio against Roach/Hydralisk (4M FAQ, HotS era: about eight Tanks before pushing, and push as the Hive starts)",
+      "Fight off creep, where Hydralisks are slow",
+      "Stop air harassment once Hydralisks are seen"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Hydralisk_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Lurker",
+    "race": "Zerg",
+    "threat": "Burrowed siege unit, invisible without detection: 20 (+10 vs Armored) to every ground unit along a line, 200 HP Armored, attacks only while burrowed and only ground targets. 4.10 note: fixed range 9; 4.11 cut it to 8 and added the Seismic Spines upgrade to 10. The page's advice that Lurkers are 'viable' against bio describes the post-4.11 unit; it says that before 4.11 Lurkers were hard-countered by the Ghost. HP was 200 (190 since 5.0.14).",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "'Also a counter to Lurkers' (range 13 against 9); in-game help lists the Lurker as weak to Siege Tanks."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Before 4.11 Lurkers 'got hardcountered by Ghost's Steady Targeting' (two shots kill one)."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "'Ghosts or Liberators can counter them more effectively' than Marauders or extra Tanks; Lurkers cannot hit air."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "'Marauders or extra Tanks are used to help out' the Marines."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Mobile detection: nothing can shoot a burrowed Lurker without it."
+      },
+      {
+        "unit": "Scanner Sweep",
+        "reason": "Detection on demand for the same purpose."
+      }
+    ],
+    "avoid": [
+      "Marines walking into Lurkers ('quite strong against marines')",
+      "Fighting in the tight corridors Lurkers control",
+      "Advancing with no detection"
+    ],
+    "needs": [
+      "Starport with Tech Lab (Raven) or banked Orbital Command energy",
+      "Factory with Tech Lab (Siege Tanks)",
+      "Ghost Academy (Ghost)",
+      "Starport (Liberator)"
+    ],
+    "behaviour": [
+      "Never push into a Lurker position without detection",
+      "Stop outside range 9, siege Tanks or set Liberator zones, and snipe with Ghosts",
+      "Spines travel outward along a line over 1.25 s: step sideways out of the line to dodge the outer hits",
+      "Lurkers cannot move while attacking: go around them and attack somewhere else"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Lurker_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Mutalisk",
+    "race": "Zerg",
+    "threat": "Very fast (5.6) flyer hitting ground and air: 9 damage bouncing to two more targets (3, then 1), range 3, 120 HP Light with fast regeneration; raids mineral lines, picks off Tanks, Medivacs and reinforcements, and grows into a flock that light anti-air cannot stop.",
+    "terran_counters": [
+      {
+        "unit": "Thor",
+        "reason": "'Primarily used as an anti-Mutalisk unit': Explosive Payload splash with bonus vs Light at range 10 (Zerg answers by spreading, the 'magic box')."
+      },
+      {
+        "unit": "Widow Mine",
+        "reason": "In-game help: strong vs Mutalisks; Mutalisks are 'hard countered by air splash damage of Liberators or Widow Mines'."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "Fighter Mode splash anti-air; in-game help lists the Mutalisk as weak to Liberators."
+      },
+      {
+        "unit": "Marine",
+        "reason": "With upgrades and Medivacs 'very effective against Zerglings and Mutalisks'; 'if one loses their Marines, Mutalisks will reign superior'."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "'A handful of Missile Turrets can effectively hold off large numbers of Mutalisks'; recommended at SCV lines."
+      }
+    ],
+    "avoid": [
+      "Vikings as the answer ('aren't too cost-effective against Mutalisks')",
+      "Banshees once Mutalisks are out",
+      "Unescorted Siege Tanks and Medivacs (picked off one at a time)",
+      "SCVs repairing a Turret under attack: the bounce hits them"
+    ],
+    "needs": [
+      "Engineering Bay (Missile Turrets, infantry upgrades)",
+      "Factory (Widow Mines)",
+      "Factory with Tech Lab and Armory (Thor)",
+      "Starport (Liberator, Medivacs)",
+      "Extra Barracks for Marine count"
+    ],
+    "behaviour": [
+      "One Missile Turret in each mineral line and Widow Mines at the edge of the main near production (4M FAQ, HotS era)",
+      "Do not chase the flock with the army; keep producing Marines and keep them alive",
+      "Mutalisks hit whatever Turrets do not cover (SCVs, Supply Depots): cover those first",
+      "Against a growing flock add Barracks so each production round yields more Marines (4M FAQ)"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Mutalisk_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hydralisk_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Mutalisk_(Heart_of_the_Swarm)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Corruptor",
+    "race": "Zerg",
+    "threat": "Air-to-air only flyer: 14 (+6 vs Massive) at range 6, 200 HP, armour 2, speed 4.72; cannot attack ground units (Caustic Spray damages buildings only); kills Medivacs (six Corruptors two-shot one), Vikings, Liberators, Banshees and Battlecruisers and escorts Brood Lords.",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "'Very effective against Corruptors'; kite with the range advantage (9 vs 6); in-game help lists the Corruptor as weak to Vikings."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[inferred] Corruptors 'cannot shoot down', so ground anti-air shoots them without being hit back."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "'Used to protect Battlecruisers from being sniped by Corruptors'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "[inferred] Ground anti-air with range 10-11 that Corruptors cannot attack (low damage to non-Light, non-Massive air)."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Battlecruiser players offset Corruptors with Anti-Armor Missile on the Corruptor group."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "[inferred] Static anti-air the Corruptors cannot shoot except with Caustic Spray."
+      }
+    ],
+    "avoid": [
+      "Liberators and Battlecruisers (in-game help lists both as weak to Corruptors)",
+      "Medivacs and Banshees flying with no ground anti-air beneath them",
+      "Vikings stacked together when Infestors or Vipers are around"
+    ],
+    "needs": [
+      "Starport, Reactor preferred (Vikings)",
+      "Barracks with Reactor, Stimpack",
+      "Factory with Tech Lab (Cyclone)"
+    ],
+    "behaviour": [
+      "Fight Corruptors above your own Marines, Thors or Turrets: they cannot shoot down",
+      "Vikings kite backwards at range 9 and stay spread",
+      "Keep Medivacs behind the bio once Corruptors are out"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Corruptor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Battlecruiser_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Liberator"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Brood Lord",
+    "race": "Zerg",
+    "threat": "Slow flying siege unit: 20 damage per Broodling strike at range 10 against ground only, and each hit spawns Broodlings that block units, draw fire and cause Tank friendly fire; 225 HP, Armored and Massive; cannot attack air. 4.10 note: speed 1.97 and Broodling leash range 12 (9 from 4.11).",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "'A hard counter to Brood Lords'."
+      },
+      {
+        "unit": "Thor",
+        "reason": "High Impact Payload range 11 beats the Brood Lord's 10; the page gives this as the reason Brood Lord use declined."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Cloak plus Steady Targeting on high-value targets like Brood Lords (two shots kill one)."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Upgraded, stimmed Marines 'can still pose a threat' when Zerg ground support is thin."
+      }
+    ],
+    "avoid": [
+      "Siege Tanks ('vulnerable to Brood Lords'; Broodlings cause friendly fire)",
+      "Bio standing still at range 10 under them",
+      "Vikings stacked near Infestors, Vipers or Corruptors (Fungal Growth, Parasitic Bomb)"
+    ],
+    "needs": [
+      "Two Starports with Reactors (Vikings)",
+      "Factory with Tech Lab and Armory (Thor)",
+      "Ghost Academy (Ghost)"
+    ],
+    "behaviour": [
+      "Add a few Vikings as soon as Hive tech is seen and more when Brood Lords appear (4M FAQ, HotS era)",
+      "Vikings stay spread and pick at the Brood Lords from range 9, away from Infestors, Vipers, Corruptors and Spore Crawlers",
+      "Do not fight underneath them: they are very slow, so move the bio and hit another base",
+      "Unsiege or pull Tanks out of their range"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Brood_Lord_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Infestor",
+    "race": "Zerg",
+    "threat": "Caster with 90 HP that moves while burrowed: Fungal Growth (range 10) damages and slows everything in an area, reveals cloaked units and blocks Tactical Jump, Blink and loading into Medivacs (two Fungals kill Marines); Neural Parasite takes control of a Tank, Thor or Battlecruiser. 4.10 note: Fungal Growth did 30 damage (25 since 5.0.12), Neural Parasite had range 9 (8 from 4.11), and the Infestor still had Infested Terrans (removed in 4.11) and no Microbial Shroud.",
+    "terran_counters": [
+      {
+        "unit": "Ghost",
+        "reason": "EMP drains 'the Infestors out of the fight' and Steady Targeting one-shots them; in-game help lists the Infestor as weak to Ghosts."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "'Tanks will out range them if spotted'."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Mobile detector against burrowed Infestors; the Battlecruiser page leaves Infestors to 'Raven and Banshee'."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "Named with the Raven as the unit to deal with Infestors that threaten Battlecruisers."
+      },
+      {
+        "unit": "Missile Turret",
+        "reason": "Spots burrowed Infestors before they reach the mineral line."
+      }
+    ],
+    "avoid": [
+      "Clumped bio and stacked Vikings (Fungal Growth has no cap on targets)",
+      "Battlecruisers, Thors or Tanks within Neural Parasite range ('avoid flying over Infestors')",
+      "Stutter-stepping the bio as one clump"
+    ],
+    "needs": [
+      "Ghost Academy and Barracks with Tech Lab (Ghost)",
+      "Factory with Tech Lab (Siege Tank)",
+      "Starport with Tech Lab (Raven)",
+      "Engineering Bay (Missile Turrets)"
+    ],
+    "behaviour": [
+      "Spread the army and the Vikings before engaging",
+      "EMP or snipe the Infestors first; the Infestor channelling Neural Parasite is tethered and helpless, so killing it frees the victim",
+      "Keep detection with the army and at mineral lines: Infestors travel burrowed",
+      "4.10 only: expect Infested Terrans thrown onto Tanks and into mineral lines"
+    ],
+    "detection_needed": true,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Infestor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Battlecruiser_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Missile_Turret_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Swarm Host",
+    "race": "Zerg",
+    "threat": "Siege unit with no attack of its own, 160 HP Armored: every 43 s it releases two free Locusts that fly to the target, land and attack ground only for 18 s; used from long range or through a Nydus to snipe add-ons and worker lines (usually a squad of four), and it can spawn Locusts while burrowed.",
+    "terran_counters": [
+      {
+        "unit": "Banshee",
+        "reason": "In-game help lists the Swarm Host as weak to Banshees; Locusts cannot attack air."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "Older (Heart of the Swarm) page: fight with long-range units like Siege Tanks, or air; Tanks kill Hosts that come close."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Same page: bio armies 'can take them down very quickly' if they reach the Hosts."
+      },
+      {
+        "unit": "Planetary Fortress",
+        "reason": "[general knowledge, not stated on Liquipedia] Splash static defence at the base being sniped."
+      }
+    ],
+    "avoid": [
+      "Fighting a Locust wave head-on with an equal army (older page: Locust DPS wins)",
+      "Leaving add-ons and mineral lines undefended once Hosts are scouted"
+    ],
+    "needs": [
+      "Starport with Tech Lab (Banshee)",
+      "Factory with Tech Lab (Siege Tank)",
+      "Detection if the Hosts are burrowed"
+    ],
+    "behaviour": [
+      "Stay out of Locust range for their 18 s life or kill them with splash, then hit the Hosts during the 43 s cooldown",
+      "Kill the Nydus Worm they retreat through",
+      "The current page gives little Terran advice; most of this row comes from the Heart of the Swarm page, when Locusts were different"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Swarm_Host_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Swarm_Host_(Heart_of_the_Swarm)"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Viper",
+    "race": "Zerg",
+    "threat": "Hive-tech flying caster with no attack, 150 HP: Abduct (range 9) pulls a Tank, Thor, Battlecruiser or Medivac into the Zerg army; Blinding Cloud (5.71 s) cuts ground units' range to melee, switching off sieged Tanks and bio; Parasitic Bomb does 120 over 7 s to the target air unit and all air units near it. 4.10 note: Abduct works on sieged Tanks (blocked from 5.0.15 onward).",
+    "terran_counters": [
+      {
+        "unit": "Viking",
+        "reason": "Vipers are 'helpless against Terran's long-range Vikings'; in-game help lists the Viper as weak to Vikings."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Steady Targeting is 'vital in sniping' Infestors and Vipers (one shot); EMP drains them."
+      },
+      {
+        "unit": "Raven",
+        "reason": "Interference Matrix works on psionic units, 'especially the Viper to prevent a Blinding Cloud or Abduct'."
+      },
+      {
+        "unit": "Cyclone",
+        "reason": "The Cyclone page warns Zerg 'to not lose the Viper to a Lock On'."
+      },
+      {
+        "unit": "Marine",
+        "reason": "[general knowledge, not stated on the page] Marines shoot Vipers that come within cast range."
+      }
+    ],
+    "avoid": [
+      "Stacked Vikings, Medivacs or Liberators (Parasitic Bomb)",
+      "Sieged Tanks and bio staying inside a Blinding Cloud",
+      "Thors, Tanks and Battlecruisers at the edge of the army (Abduct targets)"
+    ],
+    "needs": [
+      "Starport (Vikings)",
+      "Ghost Academy (Ghost)",
+      "Starport with Tech Lab (Raven)"
+    ],
+    "behaviour": [
+      "Leave a Blinding Cloud at once (Tanks must unsiege to get out); left alone, the bio walks forward into the Zerg army",
+      "Fly a unit hit by Parasitic Bomb away from the other air units and keep air spread",
+      "Shoot Vipers first; they must come within 8-10 to cast",
+      "The cloud affects Zerg units too: a feigned retreat can pull Roaches and Hydralisks into it"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Viper_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Raven_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Ultralisk",
+    "race": "Zerg",
+    "threat": "Hive-tech Massive melee tank: 500 HP, armour 2 (+2 with Chitinous Plating, after which a 3/3 Marine does 2 damage per shot), 35 damage with 33% cleave, speed 4.13 (more with Anabolic Synthesis), immune to slows and stuns so Concussive Shells do not slow it; attacks ground only. 4.10 note: cost 300/200.",
+    "terran_counters": [
+      {
+        "unit": "Marauder",
+        "reason": "'Marines barely scratch Ultralisks once Chitinous Plating is done, so Marauders, Ghosts, or Liberators are important'; Marauder-heavy bio 'can kite down Ultralisks effectively'."
+      },
+      {
+        "unit": "Ghost",
+        "reason": "Steady Targeting is 'very cost-effective against Ultras'; in-game help lists the Ultralisk as weak to Ghosts (three shots at the 4.10 damage of 170, four at the current 130)."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "Higher single-target damage for high-health units; in-game help lists the Liberator as strong vs Ultralisks."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "In-game help lists the Banshee as strong vs Ultralisks (they cannot hit air)."
+      }
+    ],
+    "avoid": [
+      "Marine-only armies",
+      "A Thor one-on-one at full upgrades (it loses)",
+      "Letting Ultralisks reach the middle of a stationary army",
+      "Going all Marauder: Zerglings, Hydralisks and Mutalisks or Corruptors punish the missing Marines"
+    ],
+    "needs": [
+      "Four Barracks with Tech Labs (Marauders; 4M FAQ)",
+      "Ghost Academy (Ghost)",
+      "Starport (Liberator); Tech Lab for Banshee"
+    ],
+    "behaviour": [
+      "Stutter-step constantly (move, shoot, move), never let part of the army stand still as they close, and target-fire the Ultralisks (4M FAQ)",
+      "Add Marauders as soon as a Hive is seen (4M FAQ, HotS era)",
+      "Keep Marines for the Zerglings and Banelings that come with the Ultralisks",
+      "Set Liberator zones or Ghosts behind the bio line"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Ultralisk_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Marine_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Ghost_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Siege_Tank_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Thor_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/4M_FAQ_(vs._Zerg)"
+    ],
+    "confidence": "high"
+  },
+  {
+    "unit": "Spine Crawler",
+    "race": "Zerg",
+    "threat": "Zerg static ground defence: 25 (+5 vs Armored) at range 7, 300 HP, armour 2; cannot attack air; must be rooted on creep but can uproot and walk; one Spine roughly cancels six un-upgraded Marines and out-ranges Marines in a Bunker (6).",
+    "terran_counters": [
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred from ranges] Siege range 13 against 7."
+      },
+      {
+        "unit": "Banshee",
+        "reason": "[inferred] Spine Crawlers have no anti-air attack; Zerg has to add Spore Crawlers and Queens against Banshees."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Defender Mode range 10 from the air."
+      },
+      {
+        "unit": "Marine",
+        "reason": "Page numbers: five stimmed Marines barely beat one Spine, six un-upgraded Marines roughly break even."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "Marauders in a Bunker (range 7) are not out-ranged by a Spine; Marines in a Bunker (6) are."
+      }
+    ],
+    "avoid": [
+      "Hellion or Reaper run-bys past several Spines",
+      "Bunker pressure with only Marines inside Spine range",
+      "Trading bio into massed Spines under Brood Lords"
+    ],
+    "needs": [
+      "Factory with Tech Lab (Siege Tank)",
+      "Starport (Liberator); Tech Lab for Banshee"
+    ],
+    "behaviour": [
+      "Liquipedia gives no counter section for the Spine Crawler; the counters here are inferred from its stats",
+      "It cannot shoot up or relocate quickly: attack a base without Spines, drop behind them, or out-range them",
+      "Spines are a standard Zerg reaction to Hellions: count them before a run-by"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Spine_Crawler_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Hellion_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Spore Crawler",
+    "race": "Zerg",
+    "threat": "Zerg static anti-air and detector: range 7, sight/detection 11, cannot attack ground; reveals cloaked Banshees and burrowed Widow Mines and discourages Medivac drops in the late game. 4.10 note: 15 (+15 vs Biological) damage and 400 HP (20 +10 and 300 HP since 5.0.14).",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "[inferred] Spores cannot attack ground, so any ground unit kills them freely."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "[inferred] Same; bonus damage vs the Armored structure."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred] Same, from range 13."
+      },
+      {
+        "unit": "Liberator",
+        "reason": "[inferred] Defender Mode range 10 exceeds the Spore's range 7."
+      }
+    ],
+    "avoid": [
+      "Cloaked Banshees near Spores (detector)",
+      "Medivac drops or Banshee/Battlecruiser harassment over clustered Spores",
+      "Widow Mine drops into a Spore-covered mineral line"
+    ],
+    "needs": [
+      "Any ground army; Starport (Liberator) to out-range"
+    ],
+    "behaviour": [
+      "Liquipedia gives no counter section; treat each Spore as a no-fly circle of radius 7 and a detection circle of 11",
+      "Banshees are made partly to 'force Spore Crawlers': harass the bases that still lack one",
+      "Unload drops outside Spore range and walk in, or drop a base without Spores"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Spore_Crawler_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Banshee_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Cyclone"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "unit": "Nydus Network / Nydus Worm",
+    "race": "Zerg",
+    "threat": "A Nydus Network (Lair) summons a Nydus Worm anywhere Zerg has vision: it takes 14 s to emerge, a global sound announces it to all players when it completes, then it unloads an army (Queens first to Transfuse it, then Roaches, Hydralisks, Swarm Hosts or Banelings) inside your base or behind your army. 4.10 note: the Worm cost 50/50, had no summon cooldown, unloaded twice as fast, and had 300 HP with armour 3 while emerging; 4.11 raised it to 75/75 with a 14 s cooldown and slower unloading.",
+    "terran_counters": [
+      {
+        "unit": "Marine",
+        "reason": "[inferred] The page expects the defender to 'try focusing the Nydus Worm down as quickly as possible': any high-DPS units kept at home."
+      },
+      {
+        "unit": "Marauder",
+        "reason": "[inferred] Bonus vs Armored; the Worm is an Armored structure."
+      },
+      {
+        "unit": "SCV",
+        "reason": "[general knowledge, not stated on Liquipedia] Pulled SCVs add damage on a Worm that is still emerging."
+      },
+      {
+        "unit": "Siege Tank",
+        "reason": "[inferred] A sieged Tank at home covers the main against whatever unloads."
+      },
+      {
+        "unit": "Viking",
+        "reason": "Vikings 'can be used to kill off Overlords to deny scouting': without vision Zerg cannot place the Worm."
+      }
+    ],
+    "avoid": [
+      "Moving the whole army out with nothing at home (slow, immobile mech is the stated target)",
+      "Leaving Overlords, Overseers or Changelings alive at the edges of the main"
+    ],
+    "needs": [
+      "A few Marines/Marauders or a Tank kept at home",
+      "Building or Missile Turret vision along the main's edges",
+      "Starport (Viking) to clear Overlords"
+    ],
+    "behaviour": [
+      "Kill the Worm while it emerges (14 s) or the moment it finishes: send every nearby unit as soon as it is seen or heard",
+      "Zerg needs vision to place it (Overlord, Changeling, burrowed Zergling): keep vision on the main's edges and kill scouting Overlords",
+      "Queens come out first to Transfuse the Worm: focus the Worm, not the Queens",
+      "A Nydus is also used to sandwich a stationary army from behind: keep the army mobile",
+      "Liquipedia gives no Terran counter list for the Nydus; the unit choices here are inferred"
+    ],
+    "detection_needed": false,
+    "sources": [
+      "https://liquipedia.net/starcraft2/Nydus_Worm_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Nydus_Network_(Legacy_of_the_Void)",
+      "https://liquipedia.net/starcraft2/Viking_(Legacy_of_the_Void)"
+    ],
+    "confidence": "medium"
+  }
+]
