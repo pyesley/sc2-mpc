@@ -506,6 +506,16 @@ class MacroBot(BotAI):
                 # a second prong is out (mining/raid.py): the main
                 # attack commands only the units that stayed with it
                 my_army = my_army.tags_not_in(raid_tags)
+            try:
+                held = self._hold_reinforcements(my_army)
+                if held:
+                    my_army = my_army.tags_not_in(held)
+            except Exception as e:
+                if iteration % 200 == 0:
+                    print(f"[MACRO] reinforcement hold raised "
+                          f"{type(e).__name__}: {e}")
+        elif not self.attack_launched:
+            self._attack_tags_live = False
         if self.attack_launched and my_army.exists:
             raw_tgt = self._current_attack_target()
             # Two-stage attack target rewriting:
@@ -2166,6 +2176,65 @@ class MacroBot(BotAI):
         if os.environ.get("W_PROD_EXPERT", "0") != "1":
             for a in self.lp_decision.build_addons:
                 self._build_addon(a)
+
+    def _hold_reinforcements(self, my_army) -> set:
+        """W_REINFORCE_GROUP=N (0 = off): units made while an attack is
+        out wait at home until N of them have gathered, then leave
+        together. Returns the tags still waiting (the attack must not
+        command them).
+
+        Why: after the max-out attack every new unit walked to the
+        fight alone. 3,590 fights after that point (880 games, Nov 28
+        2026): 45% with five of ours or fewer, half of them outnumbered
+        two to one. Banshees against Terran: 293 built in 44 games, 258
+        lost, median life 41 s, 184 of them on the enemy's side of the
+        map, shot by Marines.
+
+        The units present when the attack starts belong to it. Anything
+        made later is a reinforcement: it gathers at the main base,
+        defends if the base is attacked, and is released with the
+        others once N are waiting (or we are nearly maxed). One that is
+        already far from home counts as with the army."""
+        n_group = int(float(os.environ.get("W_REINFORCE_GROUP", "0") or 0))
+        if n_group <= 0:
+            return set()
+        if not getattr(self, "_attack_tags_live", False):
+            self._attack_tags = set(my_army.tags)
+            self._attack_tags_live = True
+            return set()
+        new = my_army.tags_not_in(self._attack_tags)
+        if not new.exists:
+            return set()
+        anchors = [th.position for th in self.townhalls] or [
+            self.start_location]
+        home_r = float(os.environ.get("W_REINFORCE_HOME_R", "30"))
+        waiting = new.filter(
+            lambda u: min(u.distance_to(a) for a in anchors) < home_r)
+        self._attack_tags |= set(new.tags) - set(waiting.tags)
+        if not waiting.exists:
+            return set()
+        if waiting.amount >= n_group or self.supply_used >= 195:
+            self._attack_tags |= set(waiting.tags)
+            gl = getattr(self, "game_log", None)
+            if gl is not None:
+                gl._write({"kind": "reinforce", "t": round(float(self.time), 1),
+                           "group": int(waiting.amount),
+                           "army": int(my_army.amount)})
+            return set()
+        now = float(self.time)
+        due = now - getattr(self, "_reinf_cmd_t", -1e9) >= 1.0
+        if due:
+            self._reinf_cmd_t = now
+        threat = self._closest_enemy_near_home(radius=float(
+            os.environ.get("W_DEFENSE_RADIUS", "24")))
+        rally = self.start_location
+        for u in waiting:
+            if threat is not None:
+                if due or u.is_idle:
+                    u.attack(threat.position)
+            elif u.distance_to(rally) > 8 and (due or u.is_idle):
+                u.move(rally)
+        return set(waiting.tags)
 
     def _depots_ahead(self) -> bool:
         """W_DEPOT_AHEAD=1: build supply before production needs it.

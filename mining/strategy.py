@@ -432,7 +432,12 @@ class Strategy:
 # ── the graph ─────────────────────────────────────────────────────────
 
 def _maxed(w: World) -> bool:
-    return w.supply >= 170
+    # W_ALLOUT_SUPPLY (170): the supply at which the army is sent
+    # regardless of odds. 318 games vs Terran (Nov 28 2026): against the
+    # AI's Macro and Power builds the armies were equal at 10:00 (5,000
+    # each), the max-out attack went in at about 10:20, and by 14:00 we
+    # had lost 10,500 of army value for their 7,500.
+    return w.supply >= float(_LAUNCH_ENV.get("W_ALLOUT_SUPPLY", "170"))
 
 
 def _overwhelmed(w: World) -> bool:
