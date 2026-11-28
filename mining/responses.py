@@ -9,15 +9,36 @@ number can be active together; raids, lookouts and the defence run in
 parallel too. Where two responses want the same thing (the Starport's
 time, gas) the planner divides the income between the combined targets.
 
-    W_RESPONSES=1            turn the layer on (off by default)
+    W_RESPONSES=1            turn the layer on (the strategy record
+                             does, see strategy.Posture.responses)
+    W_RESP_ENABLE=proven     which responses may run: "proven" (default)
+                             = those whose own results support them,
+                             "all", or a comma list of names
     W_RESP_MEMORY_S=240      an enemy unit not seen for this long is not
                              counted
     W_RESP_BANSHEE_PER_TANK  Banshees per enemy Siege Tank (0.5; 0 = none)
+    W_RESP_DIRECT=1          Tech Lab Starports train the Banshees a
+                             response asks for before anything else (off
+                             by default). Without it the planner decides,
+                             and it buys cheap units first: 318 games vs
+                             Terran on Nov 28 2026 had 0.4-1.1 Banshees
+                             at any time although the target was 9-17.
 
 Each response states its evidence. "Experts" is mining/pro_responses.py:
 what 3,624 expert Terran production windows show they make in the three
 minutes after a unit is prominent in the enemy army, against the same
 matchup and time without it (x1.0 = no change).
+
+Results, 880 games vs Harder on Nov 28 2026 (5 rounds x 8 arms; every
+response in the table enabled, others pooled): vs Terran 93/168 with
+the layer, 57/150 without (+17 points, p = 0.002) - siege_tanks fired
+in 141 of the 168. Vs Protoss 80/132 against 84/143 (no difference;
+colossus fired in 59, disruptor in 31). Vs Zerg 71/140 against 96/147
+(-15 points, p = 0.012); roaches fired in 131 of 140 games and
+hydralisks in 98, so nearly every Zerg game was pushed towards tanks.
+Hence only siege_tanks is marked proven. The others stay in the table
+as hypotheses: copying what experts build did not carry over to our
+bot, most likely because its tank handling is not theirs.
 
 Game-log rows: kind `response` (name, on/off, the enemy counts that
 decided it, what it asks for).
@@ -65,6 +86,16 @@ class Response:
     addons: Tuple[U, ...] = ()              # add-ons that must exist
     structures: Dict[U, int] = field(default_factory=dict)   # at least n
     hold_s: float = 150.0                   # stays on after the last sighting
+    proven: bool = False                    # our own games support it
+
+
+def allowed(r: "Response") -> bool:
+    want = os.environ.get("W_RESP_ENABLE", "proven").strip().lower()
+    if want == "all":
+        return True
+    if want in ("proven", ""):
+        return r.proven
+    return r.name in {x.strip() for x in want.split(",")}
 
 
 def _table() -> List[Response]:
@@ -102,7 +133,7 @@ def _table() -> List[Response]:
             scale={U.MARAUDER: 0.3},
             rules={"W_NO_BIO_INTO_TANKS": "1"},
             research=tank_research, addons=tank_addons,
-            structures=tank_structs, hold_s=240.0),
+            structures=tank_structs, hold_s=240.0, proven=True),
         Response(
             name="colossus",
             about="Colossi: long-range splash that melts infantry and can "
@@ -184,6 +215,8 @@ class Responses:
         counts = self.enemy_counts()
         new: Dict[str, int] = {}
         for r in self.table:
+            if not allowed(r):
+                continue
             n = max((counts.get(k, 0) for k in r.trigger), default=0)
             met = any(counts.get(k, 0) >= v for k, v in r.trigger.items())
             if met:
@@ -256,6 +289,21 @@ class Responses:
                     target[u] = want
                 weights[u] = max(float(weights.get(u, 0.0)), 1.2)
         return target, weights
+
+    def wanted(self, unit: U) -> int:
+        """How many of `unit` the active responses ask for (0 = none)."""
+        if not enabled():
+            return 0
+        best = 0
+        for name, n in self.active.items():
+            r = self._by_name(name)
+            if unit not in r.per_unit and unit not in r.floor:
+                continue
+            want = int(math.ceil(r.per_unit.get(unit, 0.0) * n))
+            want = max(want, r.floor.get(unit, 0))
+            want = min(want, r.cap.get(unit, want))
+            best = max(best, want)
+        return best
 
     def research(self) -> List[UpgradeId]:
         if not enabled():

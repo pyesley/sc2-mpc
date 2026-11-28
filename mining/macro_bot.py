@@ -442,12 +442,19 @@ class MacroBot(BotAI):
                 # strength unless we are close to maxed out.
                 need = (float(os.environ.get("W_ATTACK_RATIO", "2.0"))
                         if discipline and self.supply_used < 180 else 0.0)
+                # W_ALLOUT_RECALL > 0 (strategy all_out recalls a beaten
+                # army instead of feeding it): the regrouped army must
+                # not wait at home for ever on an enemy estimate that
+                # only ever grows, so at 190 supply it goes.
+                engage = ev.is_engage() or (
+                    float(os.environ.get("W_ALLOUT_RECALL", "0") or 0) > 0
+                    and self.supply_used >= 190)
                 # Look before leaping: scan the enemy main, then let the
                 # gate re-evaluate against what the scan showed.
-                if (ev.is_engage() and ev.ratio >= need
+                if (engage and ev.ratio >= need
                         and intel.pre_attack_scan(self)):
                     pass
-                elif (ev.is_engage() and ev.ratio >= need
+                elif (engage and ev.ratio >= need
                       and self._bio_into_tanks(my_army, near=False)):
                     # known enemy tanks and nothing to answer them with:
                     # the infantry stays home (W_NO_BIO_INTO_TANKS=1)
@@ -461,7 +468,7 @@ class MacroBot(BotAI):
                                 "enemy_tanks": getattr(self, "_tank_seen_n", 0),
                                 "answer": round(getattr(
                                     self, "_tank_answer", 0.0), 1)})
-                elif ev.is_engage() and ev.ratio >= need:
+                elif engage and ev.ratio >= need:
                     self.attack_launched = True
                     if getattr(self, "_approach", None) is not None:
                         self._approach.reset()
@@ -1364,7 +1371,25 @@ class MacroBot(BotAI):
                     return False
             except Exception:
                 pass
+        # First Starport on time (W_PROD_STARPORT_FIRST=1, see
+        # _expert_structures): its 150 minerals / 100 gas are kept from
+        # everything but the Starport, SCVs, depots and the town hall.
+        res = getattr(self, "_reserve_tech", None)
+        if res and item_id not in self._TECH_RESERVE_EXEMPT:
+            try:
+                c = self.calculate_cost(item_id)
+                if c.minerals > self.minerals - res[0] or (
+                        c.vespene > 0
+                        and c.vespene > self.vespene - res[1]):
+                    return False
+            except Exception:
+                pass
         return super().can_afford(item_id, check_supply_cost)
+
+    _TECH_RESERVE_EXEMPT = frozenset({
+        UnitTypeId.STARPORT, UnitTypeId.SCV, UnitTypeId.SUPPLYDEPOT,
+        UnitTypeId.COMMANDCENTER, UnitTypeId.ORBITALCOMMAND,
+        UnitTypeId.BUNKER})
 
     def _gas_throttle(self) -> None:
         """Stop mining gas nobody is spending (W_GAS_THROTTLE=1).
@@ -1612,6 +1637,21 @@ class MacroBot(BotAI):
                         self._last_armory_attempt = float(self.time)
                     except Exception:
                         pass
+        # 2b) W_LATE_SPEND=1: a second Engineering Bay once on two
+        # bases, so weapons and armour are researched side by side.
+        late = self._late_spend()
+        if (late and n_ebay_total == 1
+                and self.time >= float(os.environ.get("W_LATE_EBAY2_T", "420"))
+                and self.townhalls.ready.amount >= 2
+                and self.minerals >= 250
+                and self.time - getattr(self, "_last_ebay_attempt", -1e9) >= 20):
+            try:
+                pos = self.start_location.towards(
+                    self.game_info.map_center, 8)
+                await self.build(UnitTypeId.ENGINEERINGBAY, near=pos)
+                self._last_ebay_attempt = float(self.time)
+            except Exception:
+                pass
         # 3) Research upgrades from the active plan's research_priority
         #    list (in order). This includes Stim/Combat Shield (at
         #    rax techlab), Concussive Shells (at rax techlab),
@@ -1635,7 +1675,40 @@ class MacroBot(BotAI):
         rsp = getattr(self, "responses", None)
         if rsp is not None:
             plan_priority = rsp.research() + plan_priority
+        if late:
+            # every plan goes on to level 3, and tanks get their guns
+            for up in (UpgradeId.TERRANINFANTRYWEAPONSLEVEL1,
+                       UpgradeId.TERRANINFANTRYARMORSLEVEL1,
+                       UpgradeId.TERRANINFANTRYWEAPONSLEVEL2,
+                       UpgradeId.TERRANINFANTRYARMORSLEVEL2,
+                       UpgradeId.TERRANINFANTRYWEAPONSLEVEL3,
+                       UpgradeId.TERRANINFANTRYARMORSLEVEL3):
+                if up not in plan_priority:
+                    plan_priority.append(up)
+            n_tank = (self.units(UnitTypeId.SIEGETANK).amount
+                      + self.units(UnitTypeId.SIEGETANKSIEGED).amount)
+            if n_tank >= 3 and self.vespene >= 300:
+                plan_priority += [UpgradeId.TERRANVEHICLEWEAPONSLEVEL1,
+                                  UpgradeId.TERRANVEHICLEWEAPONSLEVEL2,
+                                  UpgradeId.TERRANVEHICLEWEAPONSLEVEL3]
         await self._research_in_priority_order(plan_priority)
+
+    def _late_spend(self) -> bool:
+        """W_LATE_SPEND=1: put a large bank to work.
+
+        880 games vs Harder (Nov 28 2026): games over by 18:00 were won
+        84%, games still going at 18:00 only 32%. In those long games
+        the bank was 3,000-7,000 at 14:00-18:00 and over 10,000 later
+        (Zerg games: 13,000 minerals at 26:00) on 8-12 Barracks, one
+        Factory and one Engineering Bay, with supply at 150-170 in the
+        losses: income was larger than the buildings could spend. With
+        this switch a second Engineering Bay is built on two bases, all
+        infantry upgrades go to level 3, tanks get vehicle weapons, and
+        while more than W_LATE_BANK (800) minerals are banked after
+        W_LATE_T (7:00) another Barracks may be added beyond the
+        per-base cap (up to W_LATE_RAX_MAX 16), and a Factory (up to 3,
+        not against Zerg) when gas is over 500."""
+        return os.environ.get("W_LATE_SPEND", "0") == "1"
 
     def _active_race_plan_unconditional(self) -> Optional[RaceBuildPlan]:
         """Same as _active_race_plan but doesn't check the phase
@@ -1686,6 +1759,11 @@ class MacroBot(BotAI):
             UpgradeId.BANSHEECLOAK,
             UpgradeId.BANSHEESPEED,
         }
+        armory_upgrades = {
+            UpgradeId.TERRANVEHICLEWEAPONSLEVEL1,
+            UpgradeId.TERRANVEHICLEWEAPONSLEVEL2,
+            UpgradeId.TERRANVEHICLEWEAPONSLEVEL3,
+        }
         # Walk the priority list; skip already-done / pending; queue
         # the next un-researched upgrade on a free building.
         for up in priority_list:
@@ -1704,6 +1782,8 @@ class MacroBot(BotAI):
                 buildings = self.structures(UnitTypeId.BARRACKSTECHLAB).ready.idle
             elif up in sp_tl_upgrades:
                 buildings = self.structures(UnitTypeId.STARPORTTECHLAB).ready.idle
+            elif up in armory_upgrades:
+                buildings = self.structures(UnitTypeId.ARMORY).ready.idle
             else:
                 continue
             if not buildings.exists:
@@ -2081,9 +2161,50 @@ class MacroBot(BotAI):
                          key=lambda s: -priority.get(s, 0))
         for s in ordered:
             await self._build_structure(s)
+        if self._depots_ahead() and UnitTypeId.SUPPLYDEPOT not in ordered:
+            await self._build_structure(UnitTypeId.SUPPLYDEPOT)
         if os.environ.get("W_PROD_EXPERT", "0") != "1":
             for a in self.lp_decision.build_addons:
                 self._build_addon(a)
+
+    def _depots_ahead(self) -> bool:
+        """W_DEPOT_AHEAD=1: build supply before production needs it.
+
+        880 games vs Harder (Nov 28 2026): at 10:00 the bot stood at
+        154 of 164 supply and was supply-blocked at that instant in 40%
+        of games against Terran (23% Protoss, 12% Zerg); the score
+        screen showed a median 114 s per game at the cap (the built-in
+        AI: about 57 s). One depot at a time (two once already blocked)
+        adds 8 supply per 21 s, while eight Barracks and four Command
+        Centers ask for about 25 in that time.
+
+        Rule: count the supply our buildings can train in the next 30 s
+        (about 2 per production slot, a Reactor is two slots, 2.5 per
+        Command Center); when free supply plus depots under way is
+        less than that, another depot may start, up to W_DEPOT_MAX_PENDING
+        (4) at once. Sets self._depots_wanted; returns True when a
+        depot should be ordered now."""
+        self._depots_wanted = 0
+        if os.environ.get("W_DEPOT_AHEAD", "0") != "1":
+            return False
+        if self.supply_cap >= 200 or self.time < float(
+                os.environ.get("W_DEPOT_AHEAD_T", "240")):
+            return False
+        slots = 0.0
+        for kind in (UnitTypeId.BARRACKS, UnitTypeId.FACTORY,
+                     UnitTypeId.STARPORT):
+            for b in self.structures(kind).ready:
+                slots += 2.0 if b.has_reactor else 1.0
+        need = 2.0 * slots + 2.5 * self.townhalls.ready.amount
+        pend = self.already_pending(UnitTypeId.SUPPLYDEPOT)
+        soon = self.supply_left + 8 * pend
+        room = (200 - self.supply_cap) / 8.0
+        want = int(min(float(os.environ.get("W_DEPOT_MAX_PENDING", "4")),
+                       room + 0.99, (need - soon) / 8.0 + pend + 0.99))
+        if soon >= need or want <= pend:
+            return False
+        self._depots_wanted = want
+        return True
 
     def _cap_production(self, build_structs):
         """Don't build more production than the income can run.
@@ -2205,6 +2326,7 @@ class MacroBot(BotAI):
         pend = self.already_pending(s)
         if s == UnitTypeId.SUPPLYDEPOT:
             limit = 2 if self.supply_left == 0 else 1
+            limit = max(limit, getattr(self, "_depots_wanted", 0))
             if pend >= limit:
                 return
         elif pend >= 1:
@@ -2359,6 +2481,7 @@ class MacroBot(BotAI):
         2:58; ours 4:55) and a second Factory against Terran from 7:00
         on two bases (experts: 1.9 Factories at 10:00 in that matchup,
         we never built a second)."""
+        self._reserve_tech = None
         dfn = getattr(self, "defense", None)
         if dfn is not None and dfn.army_first():
             return build_structs
@@ -2372,13 +2495,45 @@ class MacroBot(BotAI):
             for u, k in rsp.wants_structures().items():
                 if n(u) < k and u not in out:
                     out.append(u)
+        if (self._late_spend()
+                and self.time >= float(os.environ.get("W_LATE_T", "420"))
+                and self.townhalls.ready.amount >= 2
+                and self.minerals >= float(
+                    os.environ.get("W_LATE_BANK", "800"))):
+            if (UnitTypeId.BARRACKS not in out
+                    and self.already_pending(UnitTypeId.BARRACKS) == 0
+                    and n(UnitTypeId.BARRACKS) < int(
+                        os.environ.get("W_LATE_RAX_MAX", "16"))):
+                out.append(UnitTypeId.BARRACKS)
+            race_ls = None
+            try:
+                race_ls = self.observation_log.enemy_race_inferred()
+            except Exception:
+                pass
+            if (race_ls != "Z" and self.vespene >= 500
+                    and UnitTypeId.FACTORY not in out
+                    and self.already_pending(UnitTypeId.FACTORY) == 0
+                    and self.structures(UnitTypeId.FACTORY).ready.exists
+                    and n(UnitTypeId.FACTORY) < 3):
+                out.append(UnitTypeId.FACTORY)
         if os.environ.get("W_PROD_EXPERT", "0") != "1":
             return out
         if (self.time >= float(os.environ.get("W_PROD_STARPORT_T", "170"))
                 and self.structures(UnitTypeId.FACTORY).ready.exists
-                and n(UnitTypeId.STARPORT) == 0
-                and UnitTypeId.STARPORT not in out):
-            out.append(UnitTypeId.STARPORT)
+                and n(UnitTypeId.STARPORT) == 0):
+            if UnitTypeId.STARPORT not in out:
+                out.append(UnitTypeId.STARPORT)
+            # 440 games (Nov 28 2026): asking for it was not enough. The
+            # Factory was done at 3:18 but the Starport at 5:07, because
+            # the bank sat at 60-95 minerals and the cheaper Engineering
+            # Bay (done 3:29), second Barracks and Armory (4:51) were
+            # bought first. W_PROD_STARPORT_FIRST=1 holds its price back
+            # and lets those three wait.
+            if os.environ.get("W_PROD_STARPORT_FIRST", "0") == "1":
+                self._reserve_tech = (150, 100)
+                out = [u for u in out if u not in (
+                    UnitTypeId.ENGINEERINGBAY, UnitTypeId.ARMORY,
+                    UnitTypeId.BARRACKS)]
         race = None
         try:
             race = self.observation_log.enemy_race_inferred()
@@ -2477,7 +2632,27 @@ class MacroBot(BotAI):
         liberator_target = plan.train.get(UnitTypeId.LIBERATOR, 0)
         liberator_pending = self.already_pending(UnitTypeId.LIBERATOR)
 
+        # W_RESP_DIRECT=1: Banshees an active response asks for (enemy
+        # Siege Tanks) are trained first at every Tech Lab Starport.
+        sp_used = set()
+        if os.environ.get("W_RESP_DIRECT", "0") == "1":
+            rsp = getattr(self, "responses", None)
+            want_b = rsp.wanted(UnitTypeId.BANSHEE) if rsp is not None else 0
+            if want_b > 0:
+                n_b = (self.units(UnitTypeId.BANSHEE).amount
+                       + banshee_pending)
+                for sp in self._producers(UnitTypeId.STARPORT):
+                    if n_b >= want_b:
+                        break
+                    if (sp.has_techlab and self.supply_left >= 3
+                            and self.can_afford(UnitTypeId.BANSHEE)):
+                        sp.train(UnitTypeId.BANSHEE)
+                        sp_used.add(sp.tag)
+                        n_b += 1
+                        banshee_pending += 1
         for sp in self._producers(UnitTypeId.STARPORT):
+            if sp.tag in sp_used:
+                continue
             if sp.has_techlab and banshee_pending < banshee_target:
                 if (self.can_afford(UnitTypeId.BANSHEE)
                         and self.supply_left >= 3):

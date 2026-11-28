@@ -181,6 +181,15 @@ class Economy:
     gas_throttle_long: bool = True    # close refineries while gas piles up
     prod_first_base: Optional[int] = None
     prod_per_base: Optional[int] = None
+    # Enemy races against which production follows the expert pattern
+    # (W_PROD_EXPERT: Reactors on the Barracks, tanks before Marines at
+    # the Factory, 3 production buildings on one base + 2 per further
+    # base). Also used until the race is known (about 0:45).
+    # 880 games vs Harder, Nov 28 2026 (5 rounds x 8 arms, others
+    # pooled): vs Terran 90/162 with, 60/156 without (+17 points,
+    # p = 0.002); vs Protoss 85/130 against 79/145 (+11, p = 0.07);
+    # vs Zerg 78/148 against 89/139 (-11, p = 0.05). Hence not vs Zerg.
+    expert_production: str = "TP"
 
 
 @dataclass(frozen=True)
@@ -195,9 +204,15 @@ class Posture:
     hold_ramp: bool = False           # wait at the top of our own ramp
     no_bio_into_tanks: bool = False   # infantry does not walk into
                                       # Siege Tanks it cannot answer
-    raid: bool = False                # mining/raid.py: hit the enemy's
-                                      # worst-guarded mineral line, leave
-                                      # when their army comes
+    # mining/raid.py: hit the enemy's worst-guarded mineral line, leave
+    # when their army comes. Same 880 games: vs Zerg 96/147 with,
+    # 71/140 without (+15 points, p = 0.012); vs Terran +2, vs Protoss
+    # +3 (no difference shown). On for every race.
+    raid: bool = True
+    # mining/responses.py: answers to enemy units seen, beside the
+    # strategy. Only the responses marked proven there run by default
+    # (W_RESP_ENABLE=all for every one in the table).
+    responses: bool = True
     recall_fraction: Optional[float] = None
 
 
@@ -305,7 +320,10 @@ class Strategy:
     expert_share: float = 0.0         # how often pros play this branch
 
     # ── 3. the bridge: record -> executor switches ───────────────────
-    def knobs(self, long_map: bool = False) -> Dict[str, str]:
+    def knobs(self, long_map: bool = False,
+              race: Optional[str] = None) -> Dict[str, str]:
+        """race: the enemy's race once known ("T"/"P"/"Z"), else None.
+        The graph applies the switches again when it becomes known."""
         k: Dict[str, str] = {}
         e, p, i, o = self.economy, self.posture, self.intel, self.opening
         if long_map and e.schedule_long:
@@ -314,10 +332,17 @@ class Strategy:
             if e.gas_throttle_long:
                 k["W_GAS_THROTTLE"] = "1"
         if e.expand_t is not None:
-            for race, sec in e.expand_t.items():
-                k[f"W_EXPAND_T_{race}"] = str(sec)
+            for r_key, sec in e.expand_t.items():
+                k[f"W_EXPAND_T_{r_key}"] = str(sec)
         if e.expand_by_intel:
             k["W_EXPAND_BY_INTEL"] = "1"
+        # Expert-style production is one package of three switches; a
+        # launch line that turns W_PROD_EXPERT off turns all of it off.
+        if ((race is None or race in e.expert_production)
+                and _LAUNCH_ENV.get("W_PROD_EXPERT", "1") != "0"):
+            k["W_PROD_EXPERT"] = "1"
+            k["W_PROD_PER_BASE_1"] = "3"
+            k["W_PROD_PER_BASE"] = "2"
         if e.prod_first_base is not None:
             k["W_PROD_PER_BASE_1"] = str(e.prod_first_base)
         if e.prod_per_base is not None:
@@ -332,7 +357,16 @@ class Strategy:
         elif p.mode == "all_in":
             k["W_ATTACK_RATIO"] = str(p.attack_ratio or 0.0)
             k["W_CLIFF_GUARD_DISABLE"] = "1"
-            k["W_RECALL_FRACTION"] = str(p.recall_fraction or 0.0)
+            # W_ALLOUT_RECALL=0.5 on the launch line: a max-out attack
+            # that has lost half its army is called home and goes again
+            # as one group. Default 0 = never recalled. 490 games of 18+
+            # minutes (Nov 28 2026): one launch and no recall after
+            # all_out; in the 329 losses the army fell from 63 to 37
+            # units within two minutes and stayed there for ten while
+            # the bank grew to 7,000, and 45% of its fights were five of
+            # ours or fewer against a group.
+            k["W_RECALL_FRACTION"] = str(p.recall_fraction or float(
+                _LAUNCH_ENV.get("W_ALLOUT_RECALL", "0") or 0))
         elif p.attack_ratio is not None:
             k["W_ATTACK_RATIO"] = str(p.attack_ratio)
         if p.recall_fraction is not None and p.mode != "all_in":
@@ -349,6 +383,8 @@ class Strategy:
             k["W_NO_BIO_INTO_TANKS"] = "1"
         if p.raid:
             k["W_RAID"] = "1"
+        if p.responses:
+            k["W_RESPONSES"] = "1"
         if p.hold_ramp:
             k["W_RALLY_RAMP"] = "1"
             k["W_RALLY_RAMP_UNTIL"] = "99999"
@@ -516,6 +552,8 @@ class StrategyGraph:
         self._was_attacking = False
         self._last_step_t = -1e9
         self._owned: List[str] = []      # switches the active strategy set
+        self._knob_race: Optional[str] = None   # race the switches were
+                                                # last applied for
         self.history: List[Tuple[float, str, str]] = []
         self.world: Optional[World] = None
 
@@ -563,15 +601,7 @@ class StrategyGraph:
         except Exception:
             world_rec, checks = None, {}
         old = self.active.name if self.active else None
-        # clear what the old strategy set, then set the new one's
-        for k in self._owned:
-            os.environ.pop(k, None)
-        self._owned = []
-        for k, v in new.knobs(map_features(self.bot)[1]).items():
-            if k in _LAUNCH_ENV:
-                continue                  # launch command line wins
-            os.environ[k] = v
-            self._owned.append(k)
+        self._apply_knobs(new)
         self.active, self.since = new, t
         self.history.append((round(t, 1), name, why))
         print(f"[STRATEGY] t={t:.0f}s {old} -> {name} ({why})")
@@ -587,11 +617,50 @@ class StrategyGraph:
             except Exception:
                 pass
 
+    def _race(self) -> Optional[str]:
+        try:
+            return self.bot.observation_log.enemy_race_inferred()
+        except Exception:
+            return None
+
+    def _apply_knobs(self, strat: Strategy) -> None:
+        """Clear what was set before, then set this strategy's switches
+        for the enemy race as far as it is known. A switch given on the
+        launch command line is never touched."""
+        for k in self._owned:
+            os.environ.pop(k, None)
+        self._owned = []
+        self._knob_race = self._race()
+        for k, v in strat.knobs(map_features(self.bot)[1],
+                                self._knob_race).items():
+            if k in _LAUNCH_ENV:
+                continue                  # launch command line wins
+            os.environ[k] = v
+            self._owned.append(k)
+
     def step(self) -> None:
         bot = self.bot
         if self.active is None:
             name, why = self.choose_start()
             self._activate(name, f"start: {why}")
+        # The enemy's race became known: some switches depend on it.
+        race = self._race()
+        if race != self._knob_race and race is not None:
+            before = {k: os.environ.get(k) for k in self._owned}
+            self._apply_knobs(self.active)
+            after = {k: os.environ.get(k) for k in self._owned}
+            changed = {k: after.get(k) for k in set(before) | set(after)
+                       if before.get(k) != after.get(k)}
+            print(f"[STRATEGY] t={bot.time:.0f}s enemy race {race}: "
+                  f"switches changed {changed}")
+            gl = getattr(bot, "game_log", None)
+            if gl is not None:
+                try:
+                    gl._write({"kind": "matchup", "t": round(float(bot.time), 1),
+                               "race": race, "strategy": self.active.name,
+                               "changed": changed})
+                except Exception:
+                    pass
         # count attacks that were called off (recall or cliff pull-out)
         atk = bool(getattr(bot, "attack_launched", False))
         if self._was_attacking and not atk:
