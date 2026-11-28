@@ -26,7 +26,11 @@ How a fight is set up
     its tanks use the same siege rule. Banelings, Roaches, Zealots etc.
     need nothing more. It casts no spells (no Fungal, Bile, Storm) -
     a stated limit of this lab.
-  * Postures: "meet" both walk at each other from 26 apart;
+  * Postures: "column" as "meet" but our army starts strung out along
+    its line of march (the way it arrives after crossing the map);
+    "waves" we hold while they come in three waves 14 s apart with 1.8x
+    our value in total;
+    "meet" both walk at each other from 26 apart;
     "we_attack" they stand (their tanks start sieged) and we walk in
     from 30; "they_attack" we stand (our tanks start sieged) and they
     walk in.
@@ -386,6 +390,30 @@ def hypotheses() -> List[Hypothesis]:
         better=("bio+tank+banshee", "bio+banshee"),
         worse=("marine-marauder-medivac",),
         where=("we_attack",)))
+    fs = []
+    col_armies = {k: ours_z[k] for k in (
+        "marine-marauder-medivac", "MMM + tanks", "marine+tank+medivac",
+        "marauder+medivac+viking")}
+    for ctrl in ("commit", "machine", "machine-form"):
+        for upt in (0, 1):
+            for p in ("meet", "column"):
+                for k, comp in col_armies.items():
+                    fs.append(Fight(key=k, ours=comp, theirs=z10, posture=p,
+                                    control=ctrl, up_them=upt,
+                                    them_key="Zerg AI army at 10:00"))
+    H.append(Hypothesis(
+        name="strung_out",
+        claim="When our army is caught strung out on the march, groups "
+              "with Siege Tanks lose their edge over tank-less groups "
+              "(the tanks are at the back and not sieged in time), and "
+              "waiting to arrive together wins part of it back.",
+        why="Owner: tanks are slow to get into position against fast "
+            "Zerg. The first arena pass spawned armies already together, "
+            "which hides exactly this.",
+        fights=fs,
+        better=("marine-marauder-medivac", "marauder+medivac+viking"),
+        worse=("MMM + tanks", "marine+tank+medivac"),
+        where=("column",)))
     tvt = {
         "marine+marauder":  ours["marine+marauder"],
         "bio+medivac":      ours["bio+medivac"],
@@ -453,7 +481,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     if control.startswith("machine"):
         off = control.split("-")[1:]
         for part in ("stim", "focus", "stutter", "kite", "medivac",
-                     "rotate", "split"):
+                     "rotate", "split", "form"):
             os.environ["W_MM_" + part.upper()] = "0" if part in off else "1"
     sched = [(f, r) for f in fights for r in range(reps)]
 
@@ -519,23 +547,30 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
             self._retreated = False
 
         async def _spawn(self, comp, where: Point2, owner: int,
-                         facing: float) -> None:
-            # a block per unit type, tanks at the back
+                         facing: float, column: bool = False) -> None:
+            # a block per unit type, tanks at the back; `column` strings
+            # the army out along its line of march, 3.5 per block, the
+            # way it arrives after crossing the map
             order = sorted(comp.items(), key=lambda kv: (
                 kv[0].startswith("SIEGETANK"), kv[0] == "MEDIVAC"))
             row = 0
+            j = 0
             for name, n in order:
                 back = 3.0 if name.startswith("SIEGETANK") else (
                     2.0 if name == "MEDIVAC" else 0.0)
                 left = n
                 while left > 0:
-                    k = min(left, 10)
-                    pos = Point2((where.x - facing * back,
-                                  where.y + (row - 1.5) * 2.2))
+                    k = min(left, 10 if not column else 6)
+                    if column:
+                        pos = Point2((where.x - facing * 3.5 * j, where.y))
+                    else:
+                        pos = Point2((where.x - facing * back,
+                                      where.y + (row - 1.5) * 2.2))
                     await self.client.debug_create_unit(
                         [[getattr(U, name), k, pos, owner]])
                     left -= k
                     row = (row + 1) % 4
+                    j += 1
 
         async def on_step(self, iteration: int):
             c = self.game_info.map_center
@@ -560,14 +595,15 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                     return
                 f, _ = sched[S.i]
                 S.fight = f
-                gap = {"meet": 26.0, "we_attack": 30.0,
+                gap = {"meet": 26.0, "we_attack": 30.0, "column": 26.0,
                        "they_attack": 30.0, "waves": 38.0}[f.posture]
                 S.us_center = Point2((c.x - gap / 2, c.y))
                 S.them_center = Point2((c.x + gap / 2, c.y))
                 ours = dict(f.ours)
                 if f.posture == "they_attack" and "SIEGETANK" in ours:
                     ours["SIEGETANKSIEGED"] = ours.pop("SIEGETANK")
-                await self._spawn(ours, S.us_center, 1, +1.0)
+                await self._spawn(ours, S.us_center, 1, +1.0,
+                                  column=(f.posture == "column"))
                 await self._spawn(f.theirs, S.them_center, 2, -1.0)
                 S.t0 = self.time
                 S.engaged = False

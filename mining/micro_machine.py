@@ -21,9 +21,12 @@ program can do and a person cannot:
   rotate    A badly hurt unit under fire steps back to the Medivacs and
             returns when healed.
   split     Light units run from a Baneling that is about to reach them.
+  form      Arrive together: while nobody is under fire yet and the
+            group is strung out, the front waits just outside the
+            enemy's reach for the rest (at most W_MM_FORM_S, 6 s).
 
 Each part has a switch (W_MM_STIM, W_MM_FOCUS, W_MM_STUTTER, W_MM_KITE,
-W_MM_MEDIVAC, W_MM_ROTATE, W_MM_SPLIT; "0" turns it off) so the arena
+W_MM_MEDIVAC, W_MM_ROTATE, W_MM_SPLIT, W_MM_FORM; "0" turns it off) so the arena
 (mining/arena.py, control "machine", or "machine-kite-rotate" to switch
 parts off) can show what each one adds. Nothing here decides whether to
 fight at all; that stays with the attack gate and the recall rules.
@@ -80,6 +83,8 @@ class MachineMicro:
         self._back_until: Dict[int, float] = {}   # tag -> time (rotation)
         self._last_hp: Dict[int, float] = {}
         self.counts: Dict[str, int] = {}
+        self._form_since: Optional[float] = None
+        self._form_done_t: float = -1e9
 
     # ── helpers ──────────────────────────────────────────────────────
     @staticmethod
@@ -156,6 +161,40 @@ class MachineMicro:
         ex = sum(e.position.x for e in near_foes) / len(near_foes)
         ey = sum(e.position.y for e in near_foes) / len(near_foes)
         ecentre = Point2((ex, ey))
+        # ── arrive together ─────────────────────────────────────────
+        # Nobody is in the enemy's reach yet and the group is strung
+        # out: the front holds just outside that reach until four fifths
+        # of the group is within 7 of its centre, or 6 s have passed.
+        if _on("W_MM_FORM") and len(fighters) >= 6:
+            e_reach = max((e.ground_range + e.radius for e in near_foes
+                           if e.ground_range > 0), default=0.0) + 0.5
+            gaps = {u.tag: min(e.distance_to(u) for e in near_foes)
+                    for u in fighters}
+            d_front = min(gaps.values())
+            together = sum(1 for u in fighters
+                           if u.distance_to(ucentre) < 7.0) / len(fighters)
+            waited = (now - self._form_since) if self._form_since else 0.0
+            if (d_front > e_reach + 0.5 and together < 0.8
+                    and waited < _f("W_MM_FORM_S", 6.0)
+                    and now - self._form_done_t > 10.0):
+                if self._form_since is None:
+                    self._form_since = now
+                hold_at = e_reach + 2.5
+                for u in fighters:
+                    if gaps[u.tag] < hold_at:
+                        e = min(near_foes, key=lambda x: x.distance_to(u))
+                        u.move(u.position.towards(e.position, -1.5))
+                    elif gaps[u.tag] > hold_at + 2.0:
+                        u.move(u.position.towards(ecentre, 2.0))
+                    acted.add(u.tag)
+                for m in medics:
+                    m.move(ucentre)
+                    acted.add(m.tag)
+                bump("form")
+                return acted
+            if self._form_since is not None:
+                self._form_since = None
+                self._form_done_t = now
         # is this a real fight (worth Stim)?
         real_fight = len(near_foes) >= int(_f("W_MM_STIM_MIN_ENEMIES", 3))
         has_stim = UpgradeId.STIMPACK in bot.state.upgrades
