@@ -54,7 +54,10 @@ _PRIORITY = {            # x on the value of shooting it
 }
 _LIGHT_BIO = {U.MARINE, U.REAPER, U.GHOST}
 _BIO = {U.MARINE, U.MARAUDER}
-_NO_CONTROL = {U.SIEGETANKSIEGED, U.WIDOWMINEBURROWED, U.LIBERATORAG}
+# Siege Tanks are left to the siege rule (macro_bot._tank_siege): an
+# attack order from here would cancel the order to siege.
+_NO_CONTROL = {U.SIEGETANK, U.SIEGETANKSIEGED, U.WIDOWMINEBURROWED,
+               U.LIBERATORAG}
 
 
 def enabled() -> bool:

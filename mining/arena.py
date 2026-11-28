@@ -115,6 +115,11 @@ class Hypothesis:
 
 
 B = 3000    # value of each army
+WAVES_X = 1.8
+
+
+def _scale(comp: Dict[str, int], x: float) -> Dict[str, int]:
+    return {k: max(1, int(round(v * x))) for k, v in comp.items()}
 
 
 def _ours() -> Dict[str, Dict[str, int]]:
@@ -160,8 +165,13 @@ def hypotheses() -> List[Hypothesis]:
     H: List[Hypothesis] = []
 
     def grid(o_keys, them_key, them, postures, **kw) -> List[Fight]:
-        return [Fight(key=k, ours=ours[k], theirs=them, posture=p,
-                      them_key=them_key, **kw)
+        # In "waves" the enemy has WAVES_X times our value, in three
+        # equal waves: with the same value every army won by 0.8-0.95
+        # and nothing could be told apart.
+        return [Fight(key=k, ours=ours[k],
+                      theirs=(_scale(them, WAVES_X) if p == "waves"
+                              else them),
+                      posture=p, them_key=them_key, **kw)
                 for p in postures for k in o_keys]
 
     all_o = ("marines", "marauders", "marine+marauder", "marauder+medivac",
@@ -288,6 +298,94 @@ def hypotheses() -> List[Hypothesis]:
         why="A part that does not help is removed; nothing is kept on "
             "faith.",
         fights=fs))
+    # ── the groupings both sides really field ──────────────────────
+    # Enemy: the Harder AI's army at 10:00 in its Macro build (880
+    # games, Nov 28 2026; spellcasters and mines left out). Ours: what
+    # the bot had at 10:00 against that race, and combined-arms
+    # alternatives of about the same value.
+    z10 = {"ROACH": 15, "BANELING": 11, "ZERGLING": 10, "HYDRALISK": 7}
+    ours_z = {
+        "ours today (vs Z)":    {"MARINE": 45, "MARAUDER": 6,
+                                 "SIEGETANK": 1, "MEDIVAC": 3},
+        "marine-marauder-medivac": {"MARINE": 30, "MARAUDER": 10,
+                                    "MEDIVAC": 6},
+        "marauder+medivac+viking": {"MARAUDER": 20, "MEDIVAC": 4,
+                                    "VIKINGFIGHTER": 2},
+        "MMM + tanks":          {"MARINE": 26, "MARAUDER": 6, "MEDIVAC": 4,
+                                 "SIEGETANK": 4},
+        "marine+tank+medivac":  {"MARINE": 40, "SIEGETANK": 4,
+                                 "MEDIVAC": 4},
+        "MMM + hellions":       {"MARINE": 26, "MARAUDER": 8, "MEDIVAC": 4,
+                                 "HELLION": 8},
+    }
+    fs = []
+    for ctrl in ("commit", "machine"):
+        for upt in (0, 1):
+            for p in ("meet", "we_attack", "they_attack", "waves"):
+                for k, comp in ours_z.items():
+                    fs.append(Fight(
+                        key=k, ours=comp,
+                        theirs=_scale(z10, WAVES_X) if p == "waves" else z10,
+                        posture=p, control=ctrl, up_them=upt,
+                        them_key="Zerg AI army at 10:00"))
+    H.append(Hypothesis(
+        name="groups_vs_zerg",
+        claim="Against the mixed Zerg army the AI really has at 10:00 "
+              "(Roach, Baneling, Zergling, Hydralisk), a Marauder-heavy "
+              "group with Medivacs and some air cover does better than "
+              "the Marine mass the bot builds today, and tanks do not "
+              "help unless the Zerg come to us.",
+        why="Owner: tanks are too slow to set up against fast Zerg; "
+            "Marauders with all upgrades plus air cover are best. Tested "
+            "with whole groups, not single unit types, with and without "
+            "the Zerg's own upgrades (Roach and Zergling speed, +1).",
+        fights=fs,
+        better=("marauder+medivac+viking", "marine-marauder-medivac"),
+        worse=("ours today (vs Z)", "MMM + tanks", "marine+tank+medivac"),
+        where=("meet", "we_attack", "waves")))
+    t10 = {"MARINE": 16, "MARAUDER": 10, "SIEGETANK": 4, "HELLION": 3,
+           "MEDIVAC": 2, "VIKINGFIGHTER": 2}
+    t10_sieged = {("SIEGETANKSIEGED" if k == "SIEGETANK" else k): v
+                  for k, v in t10.items()}
+    ours_t = {
+        "ours today (vs T)":   {"MARINE": 35, "MARAUDER": 8, "SIEGETANK": 6,
+                                "MEDIVAC": 2, "VIKINGFIGHTER": 2},
+        "marine-marauder-medivac": {"MARINE": 44, "MARAUDER": 14,
+                                    "MEDIVAC": 6},
+        "marine+tank+viking":  {"MARINE": 40, "SIEGETANK": 7, "MEDIVAC": 2,
+                                "VIKINGFIGHTER": 4},
+        "bio+tank+banshee":    {"MARINE": 30, "MARAUDER": 6, "SIEGETANK": 4,
+                                "BANSHEE": 6, "MEDIVAC": 2},
+        "bio+banshee":         {"MARINE": 40, "MARAUDER": 8, "BANSHEE": 8,
+                                "MEDIVAC": 2},
+        "marine+marauder+tank+medivac": {"MARINE": 30, "MARAUDER": 14,
+                                    "SIEGETANK": 5, "MEDIVAC": 4},
+    }
+    fs = []
+    for ctrl in ("commit", "machine"):
+        for k, comp in ours_t.items():
+            fs.append(Fight(key=k, ours=comp, theirs=t10_sieged,
+                            posture="we_attack", control=ctrl,
+                            them_key="Terran AI army at 10:00 (sieged)"))
+            fs.append(Fight(key=k, ours=comp, theirs=t10, posture="meet",
+                            control=ctrl,
+                            them_key="Terran AI army at 10:00"))
+            fs.append(Fight(key=k, ours=comp, theirs=t10,
+                            posture="they_attack", control=ctrl,
+                            them_key="Terran AI army at 10:00"))
+    H.append(Hypothesis(
+        name="groups_vs_terran",
+        claim="Against the Terran army the AI really has at 10:00 "
+              "(Marines, Marauders, four tanks, Hellions, two Vikings), "
+              "a group with Banshees breaks its sieged line at least "
+              "cost; infantry and Medivacs alone is the worst way in.",
+        why="Owner's tank policy (do not march infantry into tanks, "
+            "pivot to Banshees) against experts' practice (tanks and "
+            "Vikings). Whole groups on both sides.",
+        fights=fs,
+        better=("bio+tank+banshee", "bio+banshee"),
+        worse=("marine-marauder-medivac",),
+        where=("we_attack",)))
     tvt = {
         "marine+marauder":  ours["marine+marauder"],
         "bio+medivac":      ours["bio+medivac"],
