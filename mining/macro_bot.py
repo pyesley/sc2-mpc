@@ -594,6 +594,15 @@ class MacroBot(BotAI):
             guard_tags = None if committed else self._cliff_guard(my_army)
             if guard_tags is None:
                 guard_tags = self._tank_refuse(my_army)
+            if guard_tags is None:
+                try:
+                    air_tags = self._air_leash(my_army, tgt)
+                    if air_tags:
+                        smpc_acted_tags = set(smpc_acted_tags) | air_tags
+                except Exception as e:
+                    if iteration % 200 == 0:
+                        print(f"[MACRO] air leash raised "
+                              f"{type(e).__name__}: {e}")
             try:
                 if guard_tags is None:
                     micro_acted_tags = self.micro.step(
@@ -2177,6 +2186,41 @@ class MacroBot(BotAI):
         if os.environ.get("W_PROD_EXPERT", "0") != "1":
             for a in self.lp_decision.build_addons:
                 self._build_addon(a)
+
+    _LEASHED_AIR = frozenset({UnitTypeId.BANSHEE, UnitTypeId.VIKINGFIGHTER,
+                              UnitTypeId.LIBERATOR})
+
+    def _air_leash(self, my_army, tgt) -> set:
+        """W_AIR_LEASH=R (0 = off): Banshees, Vikings and Liberators do
+        not fly ahead of the infantry. One that is more than R from the
+        centre of the ground army and nearer the target than that
+        centre is moved back to it. Returns the tags it commanded.
+
+        Why: fliers are faster than Marines and were given the same
+        attack order, so they reached the enemy first and alone. 459
+        Banshees in 66 games against Terran (Nov 28 2026): 403 lost,
+        median life 41-52 s, two thirds of them on the enemy's side of
+        the map, most to Marines; sending reinforcements in groups of
+        ten did not change it."""
+        r = float(os.environ.get("W_AIR_LEASH", "0") or 0)
+        if r <= 0:
+            return set()
+        ground = [u for u in my_army if not u.is_flying]
+        if len(ground) < 8:
+            return set()
+        ground.sort(key=lambda u: u.distance_to(tgt))
+        body = ground[:max(4, int(len(ground) * 0.6))]
+        c = Point2((sum(u.position.x for u in body) / len(body),
+                    sum(u.position.y for u in body) / len(body)))
+        d_body = c.distance_to(tgt)
+        out = set()
+        for u in my_army:
+            if u.type_id not in self._LEASHED_AIR:
+                continue
+            if u.distance_to(c) > r and u.distance_to(tgt) < d_body + 2:
+                u.move(c)
+                out.add(u.tag)
+        return out
 
     def _hold_reinforcements(self, my_army) -> set:
         """W_REINFORCE_GROUP=N (0 = off): units made while an attack is
