@@ -718,8 +718,26 @@ class MacroBot(BotAI):
                 if due:
                     self._def_last_cmd_t = now
                 tpos = home_threat.position
+                # W_DEF_MACHINE=1 (off by default): the per-unit
+                # controller (mining/micro_machine.py: Stim, focus
+                # fire, stepping back, Baneling split) also fights at
+                # home. Until Nov 28 2026 it ran only in attacks; of 22
+                # losses to the Very Hard AI, 15 were decided by a
+                # fight at our own bases, fought by plain attack-move.
+                def_acted: set = set()
+                if (os.environ.get("W_DEF_MACHINE", "0") == "1"
+                        and os.environ.get("W_MICRO_MACHINE", "1") == "1"):
+                    try:
+                        def_acted = self.micro.step(
+                            self, my_army, tpos,
+                            skip_tags=smpc_acted_tags,
+                            enemy_units=near_enemies)
+                    except Exception as e:
+                        if iteration % 200 == 0:
+                            print(f"[MACRO] defence machine raised "
+                                  f"{type(e).__name__}: {e}")
                 for u in my_army:
-                    if u.tag in smpc_acted_tags:
+                    if u.tag in smpc_acted_tags or u.tag in def_acted:
                         continue
                     if due or u.is_idle:
                         u.attack(tpos)

@@ -382,6 +382,21 @@ class MachineMicro:
         IN = CAN & (D <= R + 0.3)               # in reach right now
         n_opt = IN.sum(axis=1)
         focus = _on("W_MM_FOCUS")
+        # Where a unit with nothing in reach walks. Until Nov 28 2026
+        # this read `target or ecentre`, and the truth value of a Point2
+        # built from numpy numbers (what the attack branch passes: the
+        # approach waypoint) raises TypeError. Units with no target are
+        # handled first, so in an attack the whole step was thrown away
+        # whenever one ready unit had nothing in reach, and the army
+        # fell back to plain attack-move: 442 times in one test game.
+        # W_MM_OLD_TARGET_BUG=1 brings the error back, to measure it.
+        if os.environ.get("W_MM_OLD_TARGET_BUG", "0") == "1":
+            aim = target or ecentre
+        elif target is None:
+            aim = ecentre
+        else:
+            tp = getattr(target, "position", target)
+            aim = Point2((float(tp[0]), float(tp[1])))
         ready = [i for i in range(F) if not busy[i] and cd[i] <= step_frames]
         waiting = [i for i in range(F) if not busy[i] and cd[i] > step_frames]
         # units with the fewest choices pick first
@@ -389,8 +404,7 @@ class MachineMicro:
             u = fighters[i]
             opts = np.nonzero(IN[i])[0]
             if opts.size == 0:
-                self._advance(u, i, near, D, CAN, target or ecentre,
-                              acted, bump)
+                self._advance(u, i, near, D, CAN, aim, acted, bump)
                 continue
             if not focus:
                 j = int(opts[D[i, opts].argmin()])
