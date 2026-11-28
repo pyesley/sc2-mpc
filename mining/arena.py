@@ -1,0 +1,751 @@
+"""Arena — standoff fights that test match-up hypotheses.
+
+Not full games. Two armies of the same cost are put on a flat map within
+fighting distance and fight it out, many times, in seconds. The point is
+to test a stated belief about which units answer which ("Marauders beat
+Roaches better than a tank line does, because Roaches close before the
+tanks are sieged") before it is built into the bot's responses, instead
+of copying what experts build or searching over whole games.
+
+    python -m mining.arena list                 # hypotheses and their fights
+    python -m mining.arena run [NAME ...] [--reps 5] [--procs 3] [--tag X]
+    python -m mining.arena report [TAG]         # tables + verdict per hypothesis
+    python -m mining.arena fight "MARAUDER:24" "ROACH:30" [--posture meet]
+                                                # one ad-hoc fight, printed
+
+How a fight is set up
+  * Two scripted players on Melee/Flat96 with the fog off. No built-in
+    AI: the other side is a second python-sc2 bot in the same process.
+  * OUR side is driven by what the bot uses in games: MicroDispatcher
+    (with W_USE_SMPC=1 as on the benchmark launch line), the Siege Tank
+    rule (macro_bot._tank_siege), attack-move for whatever is left.
+    `control="commit"` instead never retreats: attack-move, Stim on
+    contact, tanks siege. Comparing the two separates "this army is
+    weak" from "our control wastes it".
+  * THEIR side attack-moves at our centre and re-targets every second;
+    its tanks use the same siege rule. Banelings, Roaches, Zealots etc.
+    need nothing more. It casts no spells (no Fungal, Bile, Storm) -
+    a stated limit of this lab.
+  * Postures: "meet" both walk at each other from 26 apart;
+    "we_attack" they stand (their tanks start sieged) and we walk in
+    from 30; "they_attack" we stand (our tanks start sieged) and they
+    walk in.
+  * Upgrades come from the debug "upgrade" cheat, per player and per
+    game: level 1 = Stim, Combat Shield, Concussive, +1/+1 (and the
+    other side's equivalents); 0 = nothing.
+
+What is measured, per trial: value alive at the end on each side, the
+winner, the time, and whether our infantry ever had the Stim buff.
+"margin" = (their value destroyed - our value destroyed) / our starting
+value: +1 is a clean sweep, 0 an even trade, -1 a wipe for nothing.
+
+Results: mining/arena_results/<tag>/trials.jsonl (one row per trial).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time as _time
+from dataclasses import dataclass, field, asdict
+from typing import Dict, List, Optional, Tuple
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "mining", "arena_results")
+
+NONFIGHTERS = {"MEDIVAC", "OVERLORD", "OVERSEER", "OBSERVER", "WARPPRISM",
+               "RAVEN", "LARVA", "EGG", "SCV", "DRONE", "PROBE", "MULE"}
+_ALIAS = {"SIEGETANKSIEGED": "SIEGETANK", "VIKINGASSAULT": "VIKINGFIGHTER",
+          "LIBERATORAG": "LIBERATOR", "WIDOWMINEBURROWED": "WIDOWMINE",
+          "HELLIONTANK": "HELLION", "ROACHBURROWED": "ROACH",
+          "ZERGLINGBURROWED": "ZERGLING", "BANELINGBURROWED": "BANELING",
+          "HYDRALISKBURROWED": "HYDRALISK", "LURKERMPBURROWED": "LURKERMP"}
+
+
+def _value(name: str) -> int:
+    from . import gamerec_data as gd
+    k = gd.norm(_ALIAS.get(name.upper(), name.upper()))
+    return int(gd.value(k)) if gd.known(k) else 0
+
+
+def army_value(comp: Dict[str, int]) -> int:
+    return sum(_value(n) * c for n, c in comp.items())
+
+
+def fit(mix: Dict[str, float], budget: int) -> Dict[str, int]:
+    """Counts whose total value is close to `budget`, with each unit
+    type getting the given share of the value."""
+    tot = sum(mix.values())
+    out = {}
+    for n, w in mix.items():
+        out[n] = max(1, int(round(budget * w / tot / _value(n))))
+    return out
+
+
+# ── what a fight is ───────────────────────────────────────────────────
+
+@dataclass
+class Fight:
+    key: str                       # label of OUR army in tables
+    ours: Dict[str, int]
+    theirs: Dict[str, int]
+    posture: str = "meet"          # meet | we_attack | they_attack
+    up_us: int = 1                 # debug upgrade level for us
+    up_them: int = 0
+    control: str = "bot"           # bot | commit
+    them_key: str = ""
+
+    def gid(self) -> Tuple[int, int, str]:
+        """Fights that can share one game (upgrades are per game)."""
+        return (self.up_us, self.up_them, self.control)
+
+
+@dataclass
+class Hypothesis:
+    name: str
+    claim: str
+    why: str
+    fights: List[Fight] = field(default_factory=list)
+    # verdict rule: the armies in `better` should beat those in `worse`
+    better: Tuple[str, ...] = ()
+    worse: Tuple[str, ...] = ()
+    where: Tuple[str, ...] = ()    # postures the claim is about
+
+
+B = 3000    # value of each army
+
+
+def _ours() -> Dict[str, Dict[str, int]]:
+    return {
+        "marines":          fit({"MARINE": 1}, B),
+        "marauders":        fit({"MARAUDER": 1}, B),
+        "marine+marauder":  fit({"MARINE": 1, "MARAUDER": 1}, B),
+        "marauder+medivac": fit({"MARAUDER": 0.75, "MEDIVAC": 0.25}, B),
+        "bio+medivac":      fit({"MARINE": 0.4, "MARAUDER": 0.35,
+                                 "MEDIVAC": 0.25}, B),
+        "bio+tanks":        fit({"MARINE": 0.35, "MARAUDER": 0.3,
+                                 "SIEGETANK": 0.35}, B),
+        "marauder+tanks":   fit({"MARAUDER": 0.65, "SIEGETANK": 0.35}, B),
+        "marine+tanks":     fit({"MARINE": 0.65, "SIEGETANK": 0.35}, B),
+    }
+
+
+def _zerg() -> Dict[str, Dict[str, int]]:
+    return {
+        "roach":       fit({"ROACH": 1}, B),
+        "roach+hydra": fit({"ROACH": 0.6, "HYDRALISK": 0.4}, B),
+        "ling+bane":   fit({"ZERGLING": 0.5, "BANELING": 0.5}, B),
+        # the Harder AI's army at 10:00 in its Macro build (880 games,
+        # Nov 28 2026): Roach 14.7, Baneling 11.5, Zergling 9.9,
+        # Hydralisk 6.7 (Infestors left out: no spells here)
+        "AI at 10:00": fit({"ROACH": 0.40, "BANELING": 0.24,
+                            "ZERGLING": 0.08, "HYDRALISK": 0.28}, B),
+    }
+
+
+def _terran() -> Dict[str, Dict[str, int]]:
+    return {
+        # the Harder AI's Terran army at 10:00 (Macro/Power builds):
+        # Marine 16-19, Marauder 10-12, Siege Tank 4.3, Medivac 2.4-3.2
+        "AI line": fit({"MARINE": 0.27, "MARAUDER": 0.38,
+                        "SIEGETANK": 0.35}, B),
+    }
+
+
+def hypotheses() -> List[Hypothesis]:
+    ours, zerg, terran = _ours(), _zerg(), _terran()
+    H: List[Hypothesis] = []
+
+    def grid(o_keys, them_key, them, postures, **kw) -> List[Fight]:
+        return [Fight(key=k, ours=ours[k], theirs=them, posture=p,
+                      them_key=them_key, **kw)
+                for p in postures for k in o_keys]
+
+    all_o = ("marines", "marauders", "marine+marauder", "marauder+medivac",
+             "bio+medivac", "bio+tanks", "marauder+tanks", "marine+tanks")
+    H.append(Hypothesis(
+        name="roach_marauder_vs_tank",
+        claim="Against Roaches met in the open, Marauders (with Stim and "
+              "Concussive) do better than an army of the same cost that "
+              "includes Siege Tanks; tanks only pay off when they are "
+              "already sieged.",
+        why="Owner's reasoning: tanks are slow to get into position and "
+            "Roaches are fast, so by the time a tank is in siege mode the "
+            "Roaches are inside its range. Marauders do +10 to armoured "
+            "(Roaches are armoured) and slow with Concussive.",
+        fights=grid(all_o, "roach", zerg["roach"],
+                    ("meet", "we_attack", "they_attack")),
+        better=("marauders", "marauder+medivac"),
+        worse=("bio+tanks", "marauder+tanks", "marine+tanks"),
+        where=("meet", "we_attack")))
+    H.append(Hypothesis(
+        name="roach_hydra",
+        claim="The same holds against Roach + Hydralisk.",
+        why="Hydralisks are light and fragile (Marines and tank splash "
+            "are good against them), so tanks may earn more here than "
+            "against pure Roach.",
+        fights=grid(all_o, "roach+hydra", zerg["roach+hydra"],
+                    ("meet", "they_attack")),
+        better=("marauders", "marauder+medivac", "bio+medivac"),
+        worse=("bio+tanks", "marauder+tanks", "marine+tanks"),
+        where=("meet",)))
+    H.append(Hypothesis(
+        name="ling_bane",
+        claim="Against Zergling + Baneling, Marauders hold up and "
+              "Marines melt; sieged tanks help only when the Zerg must "
+              "come to us.",
+        why="Banelings do 35 splash to light units (Marines), 20 to the "
+            "armoured Marauder; Zerglings surround slow units.",
+        fights=grid(all_o, "ling+bane", zerg["ling+bane"],
+                    ("meet", "they_attack")),
+        better=("marauders", "marauder+medivac", "marauder+tanks"),
+        worse=("marines", "marine+tanks"),
+        where=("meet", "they_attack")))
+    H.append(Hypothesis(
+        name="zerg_ai_army",
+        claim="Against the army the Harder AI really has at 10:00, a "
+              "Marauder-heavy army with Medivacs is our best of these.",
+        why="That army is 40% Roach, 28% Hydralisk, 24% Baneling by "
+            "value.",
+        fights=grid(all_o, "AI at 10:00", zerg["AI at 10:00"],
+                    ("meet", "we_attack", "they_attack")),
+        better=("marauder+medivac", "bio+medivac", "marauders"),
+        worse=("bio+tanks", "marine+tanks", "marines"),
+        where=("meet", "we_attack")))
+    H.append(Hypothesis(
+        name="stim_matters",
+        claim="Our infantry fights much better with its upgrades (Stim, "
+              "Combat Shield, Concussive, +1/+1) than without, and the "
+              "bot's fight control actually uses Stim.",
+        why="Stim is +50% attack and move speed; the bot researches it "
+            "in every game by 7:10. If control never presses it, that "
+            "research is wasted.",
+        fights=(grid(("marauders", "marine+marauder", "bio+medivac"),
+                     "roach", zerg["roach"], ("meet",), up_us=0)
+                + grid(("marauders", "marine+marauder", "bio+medivac"),
+                       "roach", zerg["roach"], ("meet",), up_us=1)
+                + grid(("marauders", "marine+marauder", "bio+medivac"),
+                       "roach", zerg["roach"], ("meet",), up_us=1,
+                       control="commit")),
+        where=("meet",)))
+    tvt = {
+        "marine+marauder":  ours["marine+marauder"],
+        "bio+medivac":      ours["bio+medivac"],
+        "bio+tanks":        ours["bio+tanks"],
+        "marine+tanks":     ours["marine+tanks"],
+        "bio+banshee":      fit({"MARINE": 0.4, "MARAUDER": 0.25,
+                                 "BANSHEE": 0.35}, B),
+        "bio+tank+viking":  fit({"MARINE": 0.35, "MARAUDER": 0.1,
+                                 "SIEGETANK": 0.35,
+                                 "VIKINGFIGHTER": 0.2}, B),
+        "bio+tank+banshee": fit({"MARINE": 0.35, "SIEGETANK": 0.35,
+                                 "BANSHEE": 0.3}, B),
+    }
+    line = dict(terran["AI line"])
+    line_sieged = {("SIEGETANKSIEGED" if k == "SIEGETANK" else k): v
+                   for k, v in line.items()}
+    H.append(Hypothesis(
+        name="tank_line",
+        claim="A sieged Terran line (Marines, Marauders, tanks) is "
+              "broken at least cost with Banshees in the army; infantry "
+              "alone is the worst way in.",
+        why="Owner's policy: do not march infantry into tanks, pivot to "
+            "Banshees. Tanks cannot shoot up; Liquipedia: 'breaking "
+            "sieged tanks without aircraft is hardly imaginable'. "
+            "Experts, though, build tanks and Vikings, not Banshees.",
+        fights=([Fight(key=k, ours=v, theirs=line_sieged,
+                       posture="we_attack", them_key="AI line (sieged)")
+                 for k, v in tvt.items()]
+                + [Fight(key=k, ours=v, theirs=line, posture="they_attack",
+                         them_key="AI line") for k, v in tvt.items()]),
+        better=("bio+banshee", "bio+tank+banshee"),
+        worse=("marine+marauder", "bio+medivac"),
+        where=("we_attack",)))
+    return H
+
+
+# ── the two players ───────────────────────────────────────────────────
+
+def _run_game(fights: List[Fight], reps: int, out_path: str,
+              tag: str) -> None:
+    """One SC2 game: every fight in `fights` (all with the same upgrade
+    levels and control) `reps` times. Appends rows to out_path."""
+    os.environ.setdefault("W_USE_SMPC", "1")
+    os.environ.setdefault("W_TANK_SIEGE", "1")
+    from sc2 import maps
+    from sc2.bot_ai import BotAI
+    from sc2.data import Race
+    from sc2.ids.ability_id import AbilityId
+    from sc2.ids.buff_id import BuffId
+    from sc2.ids.unit_typeid import UnitTypeId as U
+    from sc2.main import run_game
+    from sc2.player import Bot
+    from sc2.position import Point2
+    from .micro_dispatcher import MicroDispatcher
+    from . import micro_primitives
+    from .macro_bot import MacroBot
+
+    up_us, up_them, control = fights[0].gid()
+    sched = [(f, r) for f in fights for r in range(reps)]
+
+    class Shared:
+        state = "BOOT"       # BOOT NEXT SPAWN FIGHT CLEAR DONE
+        i = -1
+        fight: Optional[Fight] = None
+        us_center = None
+        them_center = None
+        t0 = 0.0
+        us_ready = False
+        them_ready = False
+        engaged = False
+
+    S = Shared()
+
+    def is_army(u) -> bool:
+        return (not u.is_structure
+                and u.type_id.name.upper() not in (
+                    "SCV", "DRONE", "PROBE", "MULE", "LARVA", "EGG",
+                    "OVERLORD", "BROODLING", "LOCUSTMP", "AUTOTURRET",
+                    "KD8CHARGE"))
+
+    def fighters(units) -> list:
+        return [u for u in units if is_army(u)
+                and u.type_id.name.upper() not in NONFIGHTERS]
+
+    def centre(units) -> Optional[Point2]:
+        us = list(units)
+        if not us:
+            return None
+        return Point2((sum(u.position.x for u in us) / len(us),
+                       sum(u.position.y for u in us) / len(us)))
+
+    def comp_of(units) -> Dict[str, int]:
+        c: Dict[str, int] = {}
+        for u in units:
+            if is_army(u):
+                n = _ALIAS.get(u.type_id.name.upper(), u.type_id.name.upper())
+                c[n] = c.get(n, 0) + 1
+        return c
+
+    def tank_rule(bot) -> None:
+        try:
+            MacroBot._tank_siege(bot)
+        except Exception as e:
+            if int(bot.time) % 20 == 0:
+                print(f"[arena] tank rule raised {e}")
+
+    class Us(BotAI):
+        def __init__(self):
+            super().__init__()
+            self.micro = MicroDispatcher()
+            self._ups = 0
+            self._stim_seen = 0
+            self._stim_possible = 0
+            self._last_dmg_t = 0.0
+            self._last_tot = None
+            self._start_us: Dict[str, int] = {}
+            self._start_them: Dict[str, int] = {}
+            self._retreated = False
+
+        async def _spawn(self, comp, where: Point2, owner: int,
+                         facing: float) -> None:
+            # a block per unit type, tanks at the back
+            order = sorted(comp.items(), key=lambda kv: (
+                kv[0].startswith("SIEGETANK"), kv[0] == "MEDIVAC"))
+            row = 0
+            for name, n in order:
+                back = 3.0 if name.startswith("SIEGETANK") else (
+                    2.0 if name == "MEDIVAC" else 0.0)
+                left = n
+                while left > 0:
+                    k = min(left, 10)
+                    pos = Point2((where.x - facing * back,
+                                  where.y + (row - 1.5) * 2.2))
+                    await self.client.debug_create_unit(
+                        [[getattr(U, name), k, pos, owner]])
+                    left -= k
+                    row = (row + 1) % 4
+
+        async def on_step(self, iteration: int):
+            c = self.game_info.map_center
+            if S.state == "BOOT":
+                if iteration == 0:
+                    await self.client.debug_show_map()
+                    if self.workers:
+                        await self.client.debug_kill_unit(self.workers)
+                    return
+                if self._ups < up_us:
+                    await self.client.debug_upgrade()
+                    self._ups += 1
+                    return
+                if iteration > 12 and S.them_ready:
+                    S.state = "NEXT"
+                return
+            if S.state == "NEXT":
+                S.i += 1
+                if S.i >= len(sched):
+                    S.state = "DONE"
+                    await self.client.leave()
+                    return
+                f, _ = sched[S.i]
+                S.fight = f
+                gap = {"meet": 26.0, "we_attack": 30.0,
+                       "they_attack": 30.0}[f.posture]
+                S.us_center = Point2((c.x - gap / 2, c.y))
+                S.them_center = Point2((c.x + gap / 2, c.y))
+                ours = dict(f.ours)
+                if f.posture == "they_attack" and "SIEGETANK" in ours:
+                    ours["SIEGETANKSIEGED"] = ours.pop("SIEGETANK")
+                await self._spawn(ours, S.us_center, 1, +1.0)
+                await self._spawn(f.theirs, S.them_center, 2, -1.0)
+                S.t0 = self.time
+                S.engaged = False
+                S.state = "SPAWN"
+                return
+            mine = [u for u in self.units if is_army(u)]
+            theirs = [u for u in self.enemy_units if is_army(u)]
+            if S.state == "SPAWN":
+                f = S.fight
+                want_u = sum(f.ours.values())
+                want_t = sum(f.theirs.values())
+                if ((len(mine) >= want_u and len(theirs) >= want_t)
+                        or self.time - S.t0 > 4.0):
+                    if len(mine) < 0.8 * want_u or len(theirs) < 0.8 * want_t:
+                        print(f"[arena] spawn short: {len(mine)}/{want_u} "
+                              f"{len(theirs)}/{want_t}")
+                    self._start_us = comp_of(mine)
+                    self._start_them = comp_of(theirs)
+                    self._stim_seen = self._stim_possible = 0
+                    self._last_dmg_t = self.time
+                    self._last_tot = None
+                    self._retreated = False
+                    S.t0 = self.time
+                    S.state = "FIGHT"
+                return
+            if S.state == "FIGHT":
+                f = S.fight
+                t = self.time - S.t0
+                mf, tf = fighters(mine), fighters(theirs)
+                tot = (sum(u.health + u.shield for u in mine)
+                       + sum(u.health + u.shield for u in theirs))
+                if self._last_tot is None or tot < self._last_tot - 1:
+                    self._last_dmg_t = self.time
+                self._last_tot = tot
+                quiet = self.time - self._last_dmg_t
+                if (not mf or not tf or t > 120.0
+                        or (t > 20.0 and quiet > 15.0)):
+                    await self._finish(mine, theirs, t, quiet)
+                    return
+                # stim bookkeeping
+                bio = [u for u in mine if u.type_id in (U.MARINE, U.MARAUDER)]
+                if bio:
+                    self._stim_possible += 1
+                    if any(BuffId.STIMPACK in u.buffs
+                           or BuffId.STIMPACKMARAUDER in u.buffs for u in bio):
+                        self._stim_seen += 1
+                tc = centre(tf) or S.them_center
+                uc = centre(mf) or S.us_center
+                S.us_center, S.them_center = uc, tc
+                near = min((u.distance_to(tc) for u in mf), default=99.0)
+                if near < 16.0:
+                    S.engaged = True
+                army = self.units.filter(is_army)
+                if f.posture == "they_attack" and not S.engaged:
+                    return                      # we stand
+                tank_rule(self)
+                acted = set()
+                if f.control == "bot":
+                    try:
+                        acted = self.micro.step(self, army, tc,
+                                                skip_tags=set())
+                    except Exception as e:
+                        if iteration % 50 == 0:
+                            print(f"[arena] micro raised {e}")
+                    ph = str(self.micro.last_phase())
+                    if "RETREAT" in ph.upper():
+                        self._retreated = True
+                else:
+                    try:
+                        acted = micro_primitives.stim_on_contact(
+                            self, army, self.enemy_units.filter(is_army))
+                    except Exception:
+                        acted = set()
+                    acted = set()               # stim does not replace the move
+                for u in army:
+                    if u.tag in acted or u.type_id == U.SIEGETANKSIEGED:
+                        continue
+                    if u.is_idle or iteration % 12 == 0:
+                        if u.type_id == U.MEDIVAC:
+                            u.attack(uc)        # scan-move: it heals
+                        else:
+                            u.attack(tc)
+                return
+            if S.state == "CLEAR":
+                left = mine + theirs
+                if left:
+                    await self.client.debug_kill_unit([u.tag for u in left])
+                    S.t0 = self.time
+                elif self.time - S.t0 > 1.5:
+                    S.state = "NEXT"
+                return
+
+        async def _finish(self, mine, theirs, t, quiet) -> None:
+            f, rep = sched[S.i]
+            end_us, end_them = comp_of(mine), comp_of(theirs)
+            v_us0, v_them0 = army_value(self._start_us), army_value(
+                self._start_them)
+            v_us1, v_them1 = army_value(end_us), army_value(end_them)
+            mf, tf = fighters(mine), fighters(theirs)
+            win = ("us" if mf and not tf else "them" if tf and not mf
+                   else "draw")
+            row = {
+                "tag": tag, "key": f.key, "them_key": f.them_key,
+                "posture": f.posture, "up_us": f.up_us, "up_them": f.up_them,
+                "control": f.control, "rep": rep,
+                "start_us": self._start_us, "start_them": self._start_them,
+                "end_us": end_us, "end_them": end_them,
+                "v_us0": v_us0, "v_them0": v_them0,
+                "v_us1": v_us1, "v_them1": v_them1,
+                "hp_us": round(sum(u.health for u in mine)
+                               / max(1.0, sum(u.health_max for u in mine)), 3)
+                if mine else 0.0,
+                "hp_them": round(sum(u.health for u in theirs)
+                                 / max(1.0, sum(u.health_max for u in theirs)), 3)
+                if theirs else 0.0,
+                "winner": win, "t": round(t, 1),
+                "stalled": bool(quiet > 15.0), "retreated": self._retreated,
+                "stim_share": round(self._stim_seen
+                                    / max(1, self._stim_possible), 3),
+                "margin": round(((v_them0 - v_them1) - (v_us0 - v_us1))
+                                / max(1, v_us0), 3),
+            }
+            with open(out_path, "a") as fh:
+                fh.write(json.dumps(row) + "\n")
+            print(f"[arena] {S.i + 1}/{len(sched)} {f.key} vs {f.them_key} "
+                  f"{f.posture} up{f.up_us}/{f.up_them} {f.control}: {win} "
+                  f"margin {row['margin']:+.2f} t={t:.0f}s "
+                  f"stim {row['stim_share']:.2f}")
+            S.t0 = self.time
+            S.state = "CLEAR"
+
+    class Them(BotAI):
+        def __init__(self):
+            super().__init__()
+            self._ups = 0
+
+        async def on_step(self, iteration: int):
+            if iteration == 0:
+                # (the map is revealed by the other player; the cheat is
+                # a toggle shared by the game, calling it twice undoes it)
+                if self.workers:
+                    await self.client.debug_kill_unit(self.workers)
+                return
+            if self._ups < up_them:
+                await self.client.debug_upgrade()
+                self._ups += 1
+                return
+            S.them_ready = True
+            if S.state != "FIGHT" or S.fight is None:
+                return
+            f = S.fight
+            army = self.units.filter(is_army)
+            if not army:
+                return
+            if f.posture == "we_attack" and not S.engaged:
+                return                          # they stand
+            tank_rule(self)
+            tgt = S.us_center
+            if tgt is None:
+                return
+            for u in army:
+                if u.type_id == U.SIEGETANKSIEGED:
+                    continue
+                if u.is_idle or iteration % 6 == 0:
+                    if u.type_id.name.upper() in NONFIGHTERS:
+                        u.attack(S.them_center or tgt)
+                    else:
+                        u.attack(tgt)
+
+    try:
+        run_game(maps.get(os.environ.get("ARENA_MAP", "Flat96")),
+                 [Bot(Race.Terran, Us()), Bot(Race.Zerg, Them())],
+                 realtime=False, disable_fog=True)
+    except Exception as e:
+        # leaving the game after the last trial ends it with an error in
+        # python-sc2; the rows are already written
+        if S.state != "DONE":
+            raise
+
+
+def _worker(args) -> str:
+    fights, reps, out_path, tag = args
+    try:
+        _run_game(fights, reps, out_path, tag)
+        return "ok"
+    except Exception as e:           # a crashed game loses its trials only
+        return f"{type(e).__name__}: {e}"
+
+
+# ── running and reporting ─────────────────────────────────────────────
+
+def run(names: List[str], reps: int, procs: int, tag: str) -> str:
+    H = [h for h in hypotheses() if not names or h.name in names]
+    out_dir = os.path.join(OUT, tag)
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "trials.jsonl")
+    json.dump([{"name": h.name, "claim": h.claim, "why": h.why,
+                "better": h.better, "worse": h.worse, "where": h.where,
+                "fights": [asdict(f) for f in h.fights]} for h in H],
+              open(os.path.join(out_dir, "hypotheses.json"), "w"), indent=1)
+    # unique fights, grouped by what can share a game, split over procs
+    seen, groups = set(), {}
+    for h in H:
+        for f in h.fights:
+            sig = json.dumps(asdict(f), sort_keys=True)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            groups.setdefault(f.gid(), []).append(f)
+    jobs = []
+    for gid, fs in groups.items():
+        n = max(1, min(procs, math.ceil(len(fs) / 6)))
+        for i in range(n):
+            part = fs[i::n]
+            if part:
+                jobs.append((part, reps, out_path, tag))
+    print(f"{len(seen)} fights x {reps} = {len(seen) * reps} trials in "
+          f"{len(jobs)} games, {procs} at a time -> {out_path}")
+    from concurrent.futures import ProcessPoolExecutor
+    t0 = _time.time()
+    with ProcessPoolExecutor(procs) as ex:
+        for res in ex.map(_worker, jobs):
+            if res != "ok":
+                print("game failed:", res)
+    print(f"done in {_time.time() - t0:.0f} s")
+    return out_dir
+
+
+def _load(tag: str) -> Tuple[List[dict], List[dict]]:
+    d = os.path.join(OUT, tag)
+    rows = [json.loads(l) for l in open(os.path.join(d, "trials.jsonl"))]
+    hyp = json.load(open(os.path.join(d, "hypotheses.json")))
+    return rows, hyp
+
+
+def _mean(v):
+    return sum(v) / len(v) if v else 0.0
+
+
+def _sd(v):
+    if len(v) < 2:
+        return 0.0
+    m = _mean(v)
+    return math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1))
+
+
+def report(tag: str) -> None:
+    rows, hyp = _load(tag)
+    print(f"{len(rows)} trials in mining/arena_results/{tag}\n")
+    for h in hyp:
+        print("=" * 78)
+        print(f"{h['name']}\n  claim: {h['claim']}\n  why:   {h['why']}")
+        sigs = {(f["key"], f["them_key"], f["posture"], f["up_us"],
+                 f["up_them"], f["control"]) for f in h["fights"]}
+        mine = [r for r in rows if (r["key"], r["them_key"], r["posture"],
+                                    r["up_us"], r["up_them"],
+                                    r["control"]) in sigs]
+        cells = {}
+        for r in mine:
+            cells.setdefault((r["them_key"], r["posture"], r["up_us"],
+                              r["control"], r["key"]), []).append(r)
+        blocks = sorted({k[:4] for k in cells})
+        for b in blocks:
+            print(f"\n  vs {b[0]} | {b[1]} | our upgrades {b[2]} | control "
+                  f"{b[3]}")
+            print(f"    {'our army':18s} {'what it was':34s} {'n':>2s} "
+                  f"{'won':>4s} {'margin':>7s} {'+/-':>5s} {'ours left':>9s} "
+                  f"{'theirs left':>11s} {'time':>5s} {'stim':>5s} "
+                  f"{'retreat':>7s}")
+            lines = []
+            for k, rs in cells.items():
+                if k[:4] != b:
+                    continue
+                m = [r["margin"] for r in rs]
+                comp = ", ".join(f"{v} {n.title()}" for n, v in sorted(
+                    rs[0]["start_us"].items(), key=lambda kv: -kv[1]))
+                lines.append((_mean(m), (
+                    f"    {k[4]:18s} {comp[:34]:34s} {len(rs):2d} "
+                    f"{sum(r['winner'] == 'us' for r in rs):2d}/{len(rs):<1d} "
+                    f"{_mean(m):+7.2f} {_sd(m):5.2f} "
+                    f"{_mean([r['v_us1'] / max(1, r['v_us0']) for r in rs]):9.0%} "
+                    f"{_mean([r['v_them1'] / max(1, r['v_them0']) for r in rs]):11.0%} "
+                    f"{_mean([r['t'] for r in rs]):5.0f} "
+                    f"{_mean([r['stim_share'] for r in rs]):5.2f} "
+                    f"{sum(r['retreated'] for r in rs):3d}/{len(rs)}")))
+            for _, ln in sorted(lines, key=lambda x: -x[0]):
+                print(ln)
+        if h["better"] and h["worse"]:
+            for p in (h["where"] or sorted({r["posture"] for r in mine})):
+                bt = [r["margin"] for r in mine if r["posture"] == p
+                      and r["key"] in h["better"]]
+                ws = [r["margin"] for r in mine if r["posture"] == p
+                      and r["key"] in h["worse"]]
+                if not bt or not ws:
+                    continue
+                d = _mean(bt) - _mean(ws)
+                se = math.sqrt(_sd(bt) ** 2 / len(bt)
+                               + _sd(ws) ** 2 / len(ws)) or 1e-9
+                verdict = ("SUPPORTED" if d / se > 2 else
+                           "REFUTED" if d / se < -2 else "NOT SETTLED")
+                print(f"\n  verdict ({p}): {'/'.join(h['better'])} "
+                      f"{_mean(bt):+.2f} against {'/'.join(h['worse'])} "
+                      f"{_mean(ws):+.2f}: difference {d:+.2f} "
+                      f"(+/- {1.96 * se:.2f}) -> {verdict}")
+        print()
+
+
+def _parse(s: str) -> Dict[str, int]:
+    out = {}
+    for part in s.split(","):
+        n, c = part.split(":")
+        out[n.strip().upper()] = int(c)
+    return out
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    cmd = a[0] if a else "list"
+
+    def opt(name, default):
+        return a[a.index(name) + 1] if name in a else default
+
+    if cmd == "list":
+        for h in hypotheses():
+            print(f"{h.name}: {len(h.fights)} fights\n  {h.claim}")
+            for f in h.fights[:3]:
+                print(f"    e.g. {f.key} {f.ours} ({army_value(f.ours)}) vs "
+                      f"{f.them_key} {f.theirs} ({army_value(f.theirs)}) "
+                      f"[{f.posture}]")
+    elif cmd == "run":
+        flags = {"--reps", "--procs", "--tag"}
+        names = [x for i, x in enumerate(a[1:], 1)
+                 if not x.startswith("--") and a[i - 1] not in flags]
+        tag = opt("--tag", _time.strftime("%m%d_%H%M"))
+        d = run(names, int(opt("--reps", "5")), int(opt("--procs", "3")), tag)
+        report(os.path.basename(d))
+    elif cmd == "report":
+        tags = sorted(os.listdir(OUT)) if os.path.isdir(OUT) else []
+        report(a[1] if len(a) > 1 else tags[-1])
+    elif cmd == "fight":
+        f = Fight(key="ad hoc", ours=_parse(a[1]), theirs=_parse(a[2]),
+                  posture=opt("--posture", "meet"),
+                  up_us=int(opt("--up", "1")),
+                  control=opt("--control", "bot"), them_key="ad hoc")
+        tag = opt("--tag", "adhoc")
+        os.makedirs(os.path.join(OUT, tag), exist_ok=True)
+        p = os.path.join(OUT, tag, "trials.jsonl")
+        _run_game([f], int(opt("--reps", "3")), p, tag)
+        for l in open(p).read().splitlines()[-int(opt("--reps", "3")):]:
+            print(l)

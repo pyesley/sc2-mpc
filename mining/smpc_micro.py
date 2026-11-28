@@ -291,6 +291,27 @@ class SMPCController:
             except Exception:
                 pass
 
+        # Stim (W_SMPC_STIM=1, off by default until tested): this
+        # route used to bypass the phase machine's stim_on_contact, so
+        # with W_USE_SMPC=1 - every benchmark game - Marines and
+        # Marauders never used the Stimpack the bot researches by 7:10.
+        # Arena, Nov 28 2026 (mining/arena.py, 24 Marauders vs 30
+        # Roaches, same cost): margin +0.58 and Stim on 0% of steps with
+        # this control; +0.77 with attack-move plus Stim on contact.
+        if (action in (lan.ACTION_ATTACK, lan.ACTION_HOLD, lan.ACTION_KITE)
+                and os.environ.get("W_SMPC_STIM", "0") == "1"):
+            try:
+                from sc2.ids.upgrade_id import UpgradeId as _Up
+                if _Up.STIMPACK in bot.state.upgrades:
+                    fighters = bot.enemy_units.tags_in(
+                        {e.tag for e in enemy_units
+                         if md.is_combat(e.type_id.name)})
+                    if fighters:
+                        micro_primitives.stim_on_contact(
+                            bot, my_units, fighters)
+            except Exception:
+                pass
+
         # Marine split — only on committed ATTACK (not HOLD). HOLD's
         # value comes from concentrated focus-fire; spreading there
         # weakens DPS. KITE handles spacing via stutter-step naturally.
