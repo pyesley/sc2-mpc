@@ -85,6 +85,7 @@ class World:
     failed_attacks: int = 0               # launches that were called off
     t_in_strategy: float = 0.0
     t_since_threat: float = 1e9
+    raiding: bool = False                 # a raid party is out
     threat: int = 0                       # defense.py: 0 quiet, 1 one-base
                                           # enemy, 2 rush expected
     rush_dist: float = 0.0                # straight line between the mains
@@ -135,6 +136,7 @@ class World:
             pass
         w.attacking = bool(getattr(bot, "attack_launched", False))
         w.threat = int(getattr(getattr(bot, "defense", None), "level", 0))
+        w.raiding = bool(getattr(getattr(bot, "raid", None), "active", False))
         w.rush_dist, w.long_map = map_features(bot)
         w.failed_attacks = graph.failed_attacks
         w.t_in_strategy = w.t - graph.since
@@ -186,6 +188,9 @@ class Posture:
     target_first: str = "buildings"   # buildings | workers
     cliff_path: bool = True
     hold_ramp: bool = False           # wait at the top of our own ramp
+    raid: bool = False                # mining/raid.py: hit the enemy's
+                                      # worst-guarded mineral line, leave
+                                      # when their army comes
     recall_fraction: Optional[float] = None
 
 
@@ -333,6 +338,8 @@ class Strategy:
             k["W_ASSAULT_SUPPLY"] = str(p.assault_supply)
         if p.target_first == "workers":
             k["W_WORKER_HUNT"] = "1"
+        if p.raid:
+            k["W_RAID"] = "1"
         if p.hold_ramp:
             k["W_RALLY_RAMP"] = "1"
             k["W_RALLY_RAMP_UNTIL"] = "99999"

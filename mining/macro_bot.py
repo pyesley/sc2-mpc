@@ -57,6 +57,7 @@ from . import approach as approach_mod
 from . import openings
 from . import strategy as strategy_mod
 from . import defense as defense_mod
+from . import raid as raid_mod
 
 
 def _summary(units: List[UnitSnapshot]) -> str:
@@ -294,6 +295,17 @@ class MacroBot(BotAI):
         # Combat: army control + engagement logger + SMPC dispatch
         my_army = self._army_units(phase)
         self._last_my_army = my_army
+        # Raids on weakly guarded enemy mineral lines (mining/raid.py,
+        # W_RAID=1). Raiders stay in `my_army` for the attack gate but
+        # are left alone by the home-defence branch below.
+        raid_tags: set = set()
+        try:
+            if getattr(self, "raid", None) is None:
+                self.raid = raid_mod.Raid(self)
+            raid_tags = self.raid.update(my_army)
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] raid update raised {type(e).__name__}: {e}")
         # Early-resign on hopeless army deficit. Saves wall-time during
         # diagnostic runs; we surrender once a sustained value gap proves
         # the game is effectively lost. on_end still fires → all reports
@@ -448,6 +460,11 @@ class MacroBot(BotAI):
                 print(f"[MACRO] SMPC dispatch raised {e}")
 
         if self.attack_launched and my_army.exists:
+            if raid_tags:
+                # a second prong is out (mining/raid.py): the main
+                # attack commands only the units that stayed with it
+                my_army = my_army.tags_not_in(raid_tags)
+        if self.attack_launched and my_army.exists:
             raw_tgt = self._current_attack_target()
             # Two-stage attack target rewriting:
             #  1. MapAnalyzer A* with influence — picks a path that
@@ -550,6 +567,8 @@ class MacroBot(BotAI):
                     if u.tag not in skip:
                         u.attack(tgt)
         elif my_army.exists:
+            if raid_tags:
+                my_army = my_army.tags_not_in(raid_tags)
             # Defense priority: if any enemy unit (incl. scouts) is
             # near our base, attack-move the closest defender at it.
             # Replay observation: enemy scouts walked into our base
@@ -695,6 +714,14 @@ class MacroBot(BotAI):
         except Exception as e:
             if iteration % 200 == 0:
                 print(f"[MACRO] tank siege raised {e}")
+
+        # Raid orders go out after all other army control.
+        try:
+            if getattr(self, "raid", None) is not None:
+                self.raid.act()
+        except Exception as e:
+            if iteration % 200 == 0:
+                print(f"[MACRO] raid act raised {type(e).__name__}: {e}")
 
         # Bunker garrison — load idle marines into ready bunkers.
         try:
@@ -2584,6 +2611,8 @@ class MacroBot(BotAI):
                 for u in my_army:
                     u.move(self.start_location)
                     acted.add(u.tag)
+                if getattr(self, "raid", None) is not None:
+                    self.raid.request_redirect("cliff_pullout")
             print(f"[MACRO] CLIFF_GUARD {mode} at t={t:.0f}s army="
                   f"{my_army.amount} us={ours:.0f} them={theirs:.0f} "
                   f"vis={len(near)} high={high} at=({cx:.0f},{cy:.0f})")
