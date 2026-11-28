@@ -2861,6 +2861,32 @@ class MacroBot(BotAI):
                         sp_used.add(sp.tag)
                         n_b += 1
                         banshee_pending += 1
+        # W_MEDIVAC_DIRECT=1 (with W_MEDIVAC_PER_BIO, off by default):
+        # the Starports make the Medivacs the ratio asks for before
+        # anything else. Raising the target alone did nothing: 88 games
+        # vs the Very Hard AI (Nov 28 2026) had 2.1 Medivacs at 10:00
+        # with W_MEDIVAC_PER_BIO=0.12 against 2.0 without, because the
+        # planner spends on cheaper units first.
+        if os.environ.get("W_MEDIVAC_DIRECT", "0") == "1":
+            per_m = float(os.environ.get("W_MEDIVAC_PER_BIO", "0") or 0)
+            if per_m > 0:
+                bio_n = (self.units(UnitTypeId.MARINE).amount
+                         + self.units(UnitTypeId.MARAUDER).amount)
+                want_m = min(int(float(os.environ.get("W_MEDIVAC_MAX", "10"))),
+                             int(bio_n * per_m))
+                have_m = (self.units(UnitTypeId.MEDIVAC).amount
+                          + medivac_pending)
+                for sp in self._producers(UnitTypeId.STARPORT):
+                    if have_m >= want_m:
+                        break
+                    if sp.tag in sp_used:
+                        continue
+                    if (self.can_afford(UnitTypeId.MEDIVAC)
+                            and self.supply_left >= 2):
+                        sp.train(UnitTypeId.MEDIVAC)
+                        sp_used.add(sp.tag)
+                        have_m += 1
+                        medivac_pending += 1
         for sp in self._producers(UnitTypeId.STARPORT):
             if sp.tag in sp_used:
                 continue
