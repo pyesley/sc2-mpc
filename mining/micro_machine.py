@@ -178,6 +178,12 @@ class MachineMicro:
         foes = [e for e in enemies if md.is_combat(e.type_id.name)
                 or e.type_id.name.upper() in ("BANELING", "INFESTOR",
                                               "HIGHTEMPLAR", "MEDIVAC")]
+        # W_DETECT=1: an enemy that is cloaked or burrowed and not
+        # revealed cannot be targeted; an attack order on it is refused
+        # and the unit stands. Leave such enemies out until a scan or a
+        # turret reveals them (mining/detection.py).
+        if os.environ.get("W_DETECT", "0") == "1":
+            foes = [e for e in foes if e.can_be_attacked]
         if not foes:
             return set()
         units = [u for u in army if u.tag not in skip_tags

@@ -59,6 +59,7 @@ from . import strategy as strategy_mod
 from . import defense as defense_mod
 from . import raid as raid_mod
 from . import responses as responses_mod
+from . import detection as detection_mod
 
 
 def _summary(units: List[UnitSnapshot]) -> str:
@@ -307,6 +308,18 @@ class MacroBot(BotAI):
         # Combat: army control + engagement logger + SMPC dispatch
         my_army = self._army_units(phase)
         self._last_my_army = my_army
+        # Cloaked and burrowed enemies (mining/detection.py, W_DETECT=1):
+        # Scanner Sweeps where our units can shoot, turrets at the
+        # mineral lines once a hidden threat has been seen.
+        if detection_mod.enabled():
+            try:
+                if getattr(self, "detection", None) is None:
+                    self.detection = detection_mod.Detection(self)
+                await self.detection.step(my_army)
+            except Exception as e:
+                if iteration % 200 == 0:
+                    print(f"[MACRO] detection step raised "
+                          f"{type(e).__name__}: {e}")
         # Raids on weakly guarded enemy mineral lines (mining/raid.py,
         # W_RAID=1). Raiders stay in `my_army` for the attack gate but
         # are left alone by the home-defence branch below.

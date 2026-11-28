@@ -50,6 +50,10 @@ def mule_energy_needed(bot) -> float:
     """Energy an Orbital must hold before it may drop a MULE. Once the
     game is old enough for attacks, one scan's worth stays in reserve."""
     if scans_enabled() and bot.time >= _f("W_SCAN_RESERVE_T", "240"):
+        # a hidden enemy has been seen (mining/detection.py): keep a
+        # second scan back for it
+        if getattr(bot, "_detect_seen_t", None) is not None:
+            return 3 * SCAN_ENERGY
         return 2 * SCAN_ENERGY
     return SCAN_ENERGY
 
