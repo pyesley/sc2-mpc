@@ -1,0 +1,1666 @@
+{
+ "ADEPT": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 25,
+  "ground_range": 4.0,
+  "hp": 70.0,
+  "minerals": 100,
+  "radius": 0.5,
+  "real_speed": 2.5,
+  "shield": 70.0,
+  "sight": 9.0,
+  "speed": 2.5,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 12.0
+     }
+    ],
+    "damage": 10.0,
+    "range": 4.0,
+    "speed": 2.25,
+    "type": 1
+   }
+  ]
+ },
+ "ARCHON": {
+  "air_range": 3.0,
+  "armor": 0.0,
+  "attrs": [
+   6,
+   7
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 275,
+  "ground_range": 3.0,
+  "hp": 10.0,
+  "minerals": 175,
+  "radius": 1.0,
+  "real_speed": 2.8125,
+  "shield": 350.0,
+  "sight": 9.0,
+  "speed": 2.8125,
+  "supply": 4.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 3,
+      "bonus": 10.0
+     }
+    ],
+    "damage": 25.0,
+    "range": 3.0,
+    "speed": 1.75390625,
+    "type": 3
+   }
+  ]
+ },
+ "BANELING": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 25,
+  "ground_range": 0.0,
+  "hp": 30.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 2.5,
+  "shield": 0.0,
+  "sight": 8.0,
+  "speed": 2.5,
+  "supply": 0.5,
+  "weapons": []
+ },
+ "BANSHEE": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 100,
+  "ground_range": 6.0,
+  "hp": 140.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 2.75,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.75,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 12.0,
+    "range": 6.0,
+    "speed": 1.25,
+    "type": 1
+   }
+  ]
+ },
+ "BATTLECRUISER": {
+  "air_range": 6.0,
+  "armor": 3.0,
+  "attrs": [
+   2,
+   4,
+   7
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 300,
+  "ground_range": 6.0,
+  "hp": 550.0,
+  "minerals": 400,
+  "radius": 1.25,
+  "real_speed": 1.875,
+  "shield": 0.0,
+  "sight": 12.0,
+  "speed": 1.875,
+  "supply": 6.0,
+  "weapons": []
+ },
+ "BROODLORD": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3,
+   7
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 250,
+  "ground_range": 10.0,
+  "hp": 225.0,
+  "minerals": 300,
+  "radius": 1.0,
+  "real_speed": 1.40625,
+  "shield": 0.0,
+  "sight": 12.0,
+  "speed": 1.40625,
+  "supply": 4.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 20.0,
+    "range": 10.0,
+    "speed": 2.5,
+    "type": 1
+   }
+  ]
+ },
+ "CARRIER": {
+  "air_range": 0.0,
+  "armor": 2.0,
+  "attrs": [
+   2,
+   4,
+   7
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 250,
+  "ground_range": 0.0,
+  "hp": 300.0,
+  "minerals": 350,
+  "radius": 1.25,
+  "real_speed": 1.875,
+  "shield": 150.0,
+  "sight": 12.0,
+  "speed": 1.875,
+  "supply": 6.0,
+  "weapons": []
+ },
+ "COLOSSUS": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4,
+   7
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 200,
+  "ground_range": 7.0,
+  "hp": 200.0,
+  "minerals": 300,
+  "radius": 1.0,
+  "real_speed": 2.25,
+  "shield": 150.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 6.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 5.0
+     }
+    ],
+    "damage": 10.0,
+    "range": 7.0,
+    "speed": 1.5,
+    "type": 1
+   }
+  ]
+ },
+ "CORRUPTOR": {
+  "air_range": 6.0,
+  "armor": 2.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 100,
+  "ground_range": 0.0,
+  "hp": 200.0,
+  "minerals": 150,
+  "radius": 0.625,
+  "real_speed": 3.375,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 3.375,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 7,
+      "bonus": 6.0
+     }
+    ],
+    "damage": 14.0,
+    "range": 6.0,
+    "speed": 1.89990234375,
+    "type": 2
+   }
+  ]
+ },
+ "CYCLONE": {
+  "air_range": 5.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 100,
+  "ground_range": 5.0,
+  "hp": 120.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 3.375,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 3.375,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 18.0,
+    "range": 5.0,
+    "speed": 1.0,
+    "type": 3
+   }
+  ]
+ },
+ "DARKTEMPLAR": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   1,
+   3,
+   6
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 125,
+  "ground_range": 0.10009765625,
+  "hp": 40.0,
+  "minerals": 125,
+  "radius": 0.375,
+  "real_speed": 2.8125,
+  "shield": 80.0,
+  "sight": 8.0,
+  "speed": 2.8125,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 45.0,
+    "range": 0.10009765625,
+    "speed": 1.694091796875,
+    "type": 1
+   }
+  ]
+ },
+ "DISRUPTOR": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 150,
+  "ground_range": 0.0,
+  "hp": 100.0,
+  "minerals": 150,
+  "radius": 0.5,
+  "real_speed": 2.25,
+  "shield": 100.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 3.0,
+  "weapons": []
+ },
+ "DRONE": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 0.10009765625,
+  "hp": 40.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 2.8125,
+  "shield": 0.0,
+  "sight": 8.0,
+  "speed": 2.8125,
+  "supply": 1.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 5.0,
+    "range": 0.10009765625,
+    "speed": 1.5,
+    "type": 1
+   }
+  ]
+ },
+ "GHOST": {
+  "air_range": 6.0,
+  "armor": 0.0,
+  "attrs": [
+   3,
+   6
+  ],
+  "energy": 200.0,
+  "flying": false,
+  "gas": 125,
+  "ground_range": 6.0,
+  "hp": 100.0,
+  "minerals": 150,
+  "radius": 0.375,
+  "real_speed": 2.8125,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 2.8125,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 10.0
+     }
+    ],
+    "damage": 10.0,
+    "range": 6.0,
+    "speed": 1.5,
+    "type": 3
+   }
+  ]
+ },
+ "HELLION": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 5.0,
+  "hp": 90.0,
+  "minerals": 100,
+  "radius": 0.625,
+  "real_speed": 4.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 4.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 6.0
+     }
+    ],
+    "damage": 8.0,
+    "range": 5.0,
+    "speed": 2.5,
+    "type": 1
+   }
+  ]
+ },
+ "HELLIONTANK": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 2.0,
+  "hp": 135.0,
+  "minerals": 100,
+  "radius": 0.625,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 18.0,
+    "range": 2.0,
+    "speed": 2.0,
+    "type": 1
+   }
+  ]
+ },
+ "HIGHTEMPLAR": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3,
+   6
+  ],
+  "energy": 200.0,
+  "flying": false,
+  "gas": 150,
+  "ground_range": 6.0,
+  "hp": 40.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 1.875,
+  "shield": 40.0,
+  "sight": 10.0,
+  "speed": 1.875,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 4.0,
+    "range": 6.0,
+    "speed": 1.75390625,
+    "type": 1
+   }
+  ]
+ },
+ "HYDRALISK": {
+  "air_range": 5.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 50,
+  "ground_range": 5.0,
+  "hp": 90.0,
+  "minerals": 100,
+  "radius": 0.625,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 12.0,
+    "range": 5.0,
+    "speed": 0.824951171875,
+    "type": 3
+   }
+  ]
+ },
+ "IMMORTAL": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 100,
+  "ground_range": 6.0,
+  "hp": 200.0,
+  "minerals": 275,
+  "radius": 0.75,
+  "real_speed": 2.25,
+  "shield": 100.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 4.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 30.0
+     }
+    ],
+    "damage": 20.0,
+    "range": 6.0,
+    "speed": 1.449951171875,
+    "type": 1
+   }
+  ]
+ },
+ "INFESTOR": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   3,
+   6
+  ],
+  "energy": 200.0,
+  "flying": false,
+  "gas": 150,
+  "ground_range": 0.0,
+  "hp": 90.0,
+  "minerals": 100,
+  "radius": 0.625,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": []
+ },
+ "LIBERATOR": {
+  "air_range": 5.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 150,
+  "ground_range": 0.0,
+  "hp": 180.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 3.375,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 3.375,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 5.0,
+    "range": 5.0,
+    "speed": 1.800048828125,
+    "type": 2
+   }
+  ]
+ },
+ "LIBERATORAG": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 150,
+  "ground_range": 10.0,
+  "hp": 180.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 0.0,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 0.0,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 75.0,
+    "range": 10.0,
+    "speed": 1.60009765625,
+    "type": 1
+   }
+  ]
+ },
+ "LURKERMP": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 150,
+  "ground_range": 0.0,
+  "hp": 200.0,
+  "minerals": 150,
+  "radius": 0.9375,
+  "real_speed": 2.953125,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.953125,
+  "supply": 3.0,
+  "weapons": []
+ },
+ "LURKERMPBURROWED": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 150,
+  "ground_range": 9.0,
+  "hp": 200.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 0.0,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 0.0,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 10.0
+     }
+    ],
+    "damage": 20.0,
+    "range": 9.0,
+    "speed": 2.0,
+    "type": 1
+   }
+  ]
+ },
+ "MARAUDER": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 25,
+  "ground_range": 6.0,
+  "hp": 125.0,
+  "minerals": 100,
+  "radius": 0.5625,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 10.0
+     }
+    ],
+    "damage": 10.0,
+    "range": 6.0,
+    "speed": 1.5,
+    "type": 1
+   }
+  ]
+ },
+ "MARINE": {
+  "air_range": 5.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 5.0,
+  "hp": 45.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 1.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 6.0,
+    "range": 5.0,
+    "speed": 0.86083984375,
+    "type": 3
+   }
+  ]
+ },
+ "MEDIVAC": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 100,
+  "ground_range": 0.0,
+  "hp": 150.0,
+  "minerals": 100,
+  "radius": 0.75,
+  "real_speed": 2.5,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 2.5,
+  "supply": 2.0,
+  "weapons": []
+ },
+ "MUTALISK": {
+  "air_range": 3.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 100,
+  "ground_range": 3.0,
+  "hp": 120.0,
+  "minerals": 100,
+  "radius": 0.5,
+  "real_speed": 4.0,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 4.0,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 9.0,
+    "range": 3.0,
+    "speed": 1.524658203125,
+    "type": 3
+   }
+  ]
+ },
+ "OBSERVER": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 75,
+  "ground_range": 0.0,
+  "hp": 40.0,
+  "minerals": 25,
+  "radius": 0.5,
+  "real_speed": 2.1484375,
+  "shield": 20.0,
+  "sight": 11.0,
+  "speed": 2.1484375,
+  "supply": 1.0,
+  "weapons": []
+ },
+ "ORACLE": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4,
+   6
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 150,
+  "ground_range": 4.0,
+  "hp": 100.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 4.0,
+  "shield": 60.0,
+  "sight": 10.0,
+  "speed": 4.0,
+  "supply": 3.0,
+  "weapons": []
+ },
+ "OVERLORD": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 0,
+  "ground_range": 0.0,
+  "hp": 200.0,
+  "minerals": 100,
+  "radius": 1.0,
+  "real_speed": 0.64453125,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 0.64453125,
+  "supply": 0.0,
+  "weapons": []
+ },
+ "OVERSEER": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 50,
+  "ground_range": 0.0,
+  "hp": 200.0,
+  "minerals": 150,
+  "radius": 1.0,
+  "real_speed": 1.875,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 1.875,
+  "supply": 0.0,
+  "weapons": []
+ },
+ "PHOENIX": {
+  "air_range": 5.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 100,
+  "ground_range": 0.0,
+  "hp": 120.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 4.25,
+  "shield": 60.0,
+  "sight": 10.0,
+  "speed": 4.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 5.0
+     }
+    ],
+    "damage": 5.0,
+    "range": 5.0,
+    "speed": 1.10009765625,
+    "type": 2
+   }
+  ]
+ },
+ "PROBE": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 0.10009765625,
+  "hp": 20.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 2.8125,
+  "shield": 20.0,
+  "sight": 8.0,
+  "speed": 2.8125,
+  "supply": 1.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 5.0,
+    "range": 0.10009765625,
+    "speed": 1.5,
+    "type": 1
+   }
+  ]
+ },
+ "QUEEN": {
+  "air_range": 8.0,
+  "armor": 1.0,
+  "attrs": [
+   3,
+   6
+  ],
+  "energy": 200.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 5.0,
+  "hp": 175.0,
+  "minerals": 150,
+  "radius": 0.875,
+  "real_speed": 0.9375,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 0.9375,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 9.0,
+    "range": 8.0,
+    "speed": 1.0,
+    "type": 2
+   },
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 4.0,
+    "range": 5.0,
+    "speed": 1.0,
+    "type": 1
+   }
+  ]
+ },
+ "RAVAGER": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 100,
+  "ground_range": 6.0,
+  "hp": 120.0,
+  "minerals": 100,
+  "radius": 0.75,
+  "real_speed": 2.75,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 2.75,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 16.0,
+    "range": 6.0,
+    "speed": 1.60009765625,
+    "type": 1
+   }
+  ]
+ },
+ "RAVEN": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 200,
+  "ground_range": 0.0,
+  "hp": 140.0,
+  "minerals": 100,
+  "radius": 0.625,
+  "real_speed": 2.75,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 2.75,
+  "supply": 2.0,
+  "weapons": []
+ },
+ "REAPER": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 50,
+  "ground_range": 5.0,
+  "hp": 60.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 3.75,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 3.75,
+  "supply": 1.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 4.0,
+    "range": 5.0,
+    "speed": 1.10009765625,
+    "type": 1
+   }
+  ]
+ },
+ "ROACH": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 25,
+  "ground_range": 4.0,
+  "hp": 145.0,
+  "minerals": 75,
+  "radius": 0.5,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 16.0,
+    "range": 4.0,
+    "speed": 2.0,
+    "type": 1
+   }
+  ]
+ },
+ "SCV": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 0.10009765625,
+  "hp": 45.0,
+  "minerals": 50,
+  "radius": 0.375,
+  "real_speed": 2.8125,
+  "shield": 0.0,
+  "sight": 8.0,
+  "speed": 2.8125,
+  "supply": 1.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 5.0,
+    "range": 0.10009765625,
+    "speed": 1.5,
+    "type": 1
+   }
+  ]
+ },
+ "SENTRY": {
+  "air_range": 5.0,
+  "armor": 1.0,
+  "attrs": [
+   1,
+   4,
+   6
+  ],
+  "energy": 200.0,
+  "flying": false,
+  "gas": 100,
+  "ground_range": 5.0,
+  "hp": 40.0,
+  "minerals": 50,
+  "radius": 0.5,
+  "real_speed": 2.25,
+  "shield": 40.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 6.0,
+    "range": 5.0,
+    "speed": 1.0,
+    "type": 3
+   }
+  ]
+ },
+ "SIEGETANK": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 125,
+  "ground_range": 7.0,
+  "hp": 175.0,
+  "minerals": 150,
+  "radius": 0.875,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 2.25,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 10.0
+     }
+    ],
+    "damage": 15.0,
+    "range": 7.0,
+    "speed": 1.0400390625,
+    "type": 1
+   }
+  ]
+ },
+ "SIEGETANKSIEGED": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 125,
+  "ground_range": 13.0,
+  "hp": 175.0,
+  "minerals": 150,
+  "radius": 0.875,
+  "real_speed": 0.0,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 0.0,
+  "supply": 3.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 30.0
+     }
+    ],
+    "damage": 40.0,
+    "range": 13.0,
+    "speed": 3.0,
+    "type": 1
+   }
+  ]
+ },
+ "STALKER": {
+  "air_range": 6.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 50,
+  "ground_range": 6.0,
+  "hp": 80.0,
+  "minerals": 125,
+  "radius": 0.625,
+  "real_speed": 2.953125,
+  "shield": 80.0,
+  "sight": 10.0,
+  "speed": 2.953125,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 5.0
+     }
+    ],
+    "damage": 13.0,
+    "range": 6.0,
+    "speed": 1.8701171875,
+    "type": 3
+   }
+  ]
+ },
+ "SWARMHOSTMP": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 75,
+  "ground_range": 0.0,
+  "hp": 160.0,
+  "minerals": 100,
+  "radius": 0.8125,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 3.0,
+  "weapons": []
+ },
+ "TEMPEST": {
+  "air_range": 15.0,
+  "armor": 2.0,
+  "attrs": [
+   2,
+   4,
+   7
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 175,
+  "ground_range": 10.0,
+  "hp": 150.0,
+  "minerals": 250,
+  "radius": 1.25,
+  "real_speed": 2.25,
+  "shield": 125.0,
+  "sight": 12.0,
+  "speed": 2.25,
+  "supply": 5.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 7,
+      "bonus": 22.0
+     }
+    ],
+    "damage": 30.0,
+    "range": 15.0,
+    "speed": 3.300048828125,
+    "type": 2
+   },
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 40.0,
+    "range": 10.0,
+    "speed": 3.300048828125,
+    "type": 1
+   }
+  ]
+ },
+ "THOR": {
+  "air_range": 10.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   4,
+   7
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 200,
+  "ground_range": 7.0,
+  "hp": 400.0,
+  "minerals": 300,
+  "radius": 1.0,
+  "real_speed": 1.875,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 1.875,
+  "supply": 6.0,
+  "weapons": [
+   {
+    "attacks": 4,
+    "bonus": [
+     {
+      "attr": 1,
+      "bonus": 6.0
+     }
+    ],
+    "damage": 6.0,
+    "range": 10.0,
+    "speed": 3.0,
+    "type": 2
+   },
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 30.0,
+    "range": 7.0,
+    "speed": 1.280029296875,
+    "type": 1
+   }
+  ]
+ },
+ "ULTRALISK": {
+  "air_range": 0.0,
+  "armor": 2.0,
+  "attrs": [
+   2,
+   3,
+   7
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 200,
+  "ground_range": 1.0,
+  "hp": 500.0,
+  "minerals": 300,
+  "radius": 1.0,
+  "real_speed": 2.953125,
+  "shield": 0.0,
+  "sight": 9.0,
+  "speed": 2.953125,
+  "supply": 6.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 35.0,
+    "range": 1.0,
+    "speed": 0.860107421875,
+    "type": 1
+   }
+  ]
+ },
+ "VIKINGASSAULT": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 75,
+  "ground_range": 6.0,
+  "hp": 135.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 2.25,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 4,
+      "bonus": 8.0
+     }
+    ],
+    "damage": 12.0,
+    "range": 6.0,
+    "speed": 1.0,
+    "type": 1
+   }
+  ]
+ },
+ "VIKINGFIGHTER": {
+  "air_range": 9.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 75,
+  "ground_range": 0.0,
+  "hp": 135.0,
+  "minerals": 150,
+  "radius": 0.75,
+  "real_speed": 2.75,
+  "shield": 0.0,
+  "sight": 10.0,
+  "speed": 2.75,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 4.0
+     }
+    ],
+    "damage": 10.0,
+    "range": 9.0,
+    "speed": 2.0,
+    "type": 2
+   }
+  ]
+ },
+ "VIPER": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   2,
+   3,
+   6
+  ],
+  "energy": 200.0,
+  "flying": true,
+  "gas": 200,
+  "ground_range": 0.0,
+  "hp": 150.0,
+  "minerals": 100,
+  "radius": 1.0,
+  "real_speed": 2.953125,
+  "shield": 0.0,
+  "sight": 11.0,
+  "speed": 2.953125,
+  "supply": 3.0,
+  "weapons": []
+ },
+ "VOIDRAY": {
+  "air_range": 6.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 150,
+  "ground_range": 6.0,
+  "hp": 150.0,
+  "minerals": 250,
+  "radius": 1.0,
+  "real_speed": 2.5,
+  "shield": 100.0,
+  "sight": 10.0,
+  "speed": 2.5,
+  "supply": 4.0,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [
+     {
+      "attr": 2,
+      "bonus": 4.0
+     }
+    ],
+    "damage": 6.0,
+    "range": 6.0,
+    "speed": 0.5,
+    "type": 3
+   }
+  ]
+ },
+ "WARPPRISM": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   2,
+   4,
+   6
+  ],
+  "energy": 0.0,
+  "flying": true,
+  "gas": 0,
+  "ground_range": 0.0,
+  "hp": 80.0,
+  "minerals": 200,
+  "radius": 0.875,
+  "real_speed": 2.953125,
+  "shield": 100.0,
+  "sight": 10.0,
+  "speed": 2.953125,
+  "supply": 2.0,
+  "weapons": []
+ },
+ "WIDOWMINE": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   4
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 25,
+  "ground_range": 0.0,
+  "hp": 90.0,
+  "minerals": 75,
+  "radius": 0.5,
+  "real_speed": 2.8125,
+  "shield": 0.0,
+  "sight": 7.0,
+  "speed": 2.8125,
+  "supply": 2.0,
+  "weapons": []
+ },
+ "ZEALOT": {
+  "air_range": 0.0,
+  "armor": 1.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 0.10009765625,
+  "hp": 100.0,
+  "minerals": 100,
+  "radius": 0.5,
+  "real_speed": 2.25,
+  "shield": 50.0,
+  "sight": 9.0,
+  "speed": 2.25,
+  "supply": 2.0,
+  "weapons": [
+   {
+    "attacks": 2,
+    "bonus": [],
+    "damage": 8.0,
+    "range": 0.10009765625,
+    "speed": 1.199951171875,
+    "type": 1
+   }
+  ]
+ },
+ "ZERGLING": {
+  "air_range": 0.0,
+  "armor": 0.0,
+  "attrs": [
+   1,
+   3
+  ],
+  "energy": 0.0,
+  "flying": false,
+  "gas": 0,
+  "ground_range": 0.10009765625,
+  "hp": 35.0,
+  "minerals": 25,
+  "radius": 0.375,
+  "real_speed": 2.953125,
+  "shield": 0.0,
+  "sight": 8.0,
+  "speed": 2.953125,
+  "supply": 0.5,
+  "weapons": [
+   {
+    "attacks": 1,
+    "bonus": [],
+    "damage": 5.0,
+    "range": 0.10009765625,
+    "speed": 0.696044921875,
+    "type": 1
+   }
+  ]
+ }
+}
