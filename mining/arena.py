@@ -414,6 +414,31 @@ def hypotheses() -> List[Hypothesis]:
         better=("marine-marauder-medivac", "marauder+medivac+viking"),
         worse=("MMM + tanks", "marine+tank+medivac"),
         where=("column",)))
+    # the planner in the real game, against reflexes alone
+    pt = [
+        ("even Roach/Hydra", {"MARINE": 30, "MARAUDER": 10, "MEDIVAC": 6},
+         {"ROACH": 22, "HYDRALISK": 12}, "meet", 1),
+        ("strung out", {"MARINE": 40, "SIEGETANK": 4, "MEDIVAC": 4},
+         z10, "column", 1),
+        ("Zergling/Baneling", {"MARINE": 45, "MEDIVAC": 4},
+         {"ZERGLING": 60, "BANELING": 20}, "meet", 1),
+        ("outnumbered", {"MARINE": 20, "MARAUDER": 6, "MEDIVAC": 2},
+         {"ROACH": 16, "HYDRALISK": 9, "ZERGLING": 10}, "meet", 1),
+    ]
+    fs = []
+    for ctrl in ("machine", "plan"):
+        for nm, o, t_, p, upt in pt:
+            fs.append(Fight(key=ctrl, ours=o, theirs=t_, posture=p,
+                            control=ctrl, up_them=upt, them_key=nm))
+    H.append(Hypothesis(
+        name="planner_test",
+        claim="Steering the per-unit controller with the diffusion "
+              "planner does better in the real game than the controller "
+              "alone.",
+        why="In the simulator it does; whether the simulator is true "
+            "enough about manoeuvres is the question.",
+        fights=fs, better=("plan",), worse=("machine",),
+        where=("meet", "column")))
     tvt = {
         "marine+marauder":  ours["marine+marauder"],
         "bio+medivac":      ours["bio+medivac"],

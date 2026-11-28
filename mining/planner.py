@@ -65,7 +65,7 @@ class Planner:
                  samples: int = 64, steps: int = 6, sigma_max: float = 1.0,
                  sigma_min: float = 0.12, scale: float = 8.0,
                  temp: float = 0.4, tail: float = 36.0, test: int = 48,
-                 risk: float = 0.5, seed: int = 0, min_gain: float = 0.05):
+                 risk: float = 0.5, seed: int = 0, min_gain: float = 0.15):
         self.H, self.K, self.C, self.S = horizon, K, chains, samples
         self.steps, self.smax, self.smin = steps, sigma_max, sigma_min
         self.scale, self.temp, self.tail = scale, temp, tail

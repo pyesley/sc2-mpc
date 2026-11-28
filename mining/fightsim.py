@@ -210,7 +210,7 @@ class Sim:
                  seed: int = 0, dt: float = DT, siege_s: float = 2.7,
                  phase: float = 1.0, amove_repick: int = 1,
                  units: Optional[List[dict]] = None,
-                 kite_eff: float = 0.7):
+                 kite_eff: float = 0.4):
         """`units`, if given, replaces the arena layout with an explicit
         position: a list of dicts with name, side (0 ours / 1 theirs),
         x, y and optionally hp, cd, stim, energy - e.g. the live state
@@ -225,7 +225,10 @@ class Sim:
         # Medivacs vs 22 Roaches, 12 Hydralisks with speed upgrades gave
         # -0.07 in the game; the simulator said +0.30 with perfect
         # kiting and -0.07 at 0.7 (and +0.79 against +0.80 without the
-        # Zerg upgrades).
+        # Zerg upgrades). That fit was on the arena's tidy layout and did
+        # not survive: fitted on 88 match-ups replayed from their REAL
+        # positions at first contact (`fit`), 0.3-0.5 is best (machine
+        # fights: mean error 0.07, against 0.13 at 0 and 0.09 at 1).
         self.kite_eff = kite_eff
         g = torch.Generator().manual_seed(seed)
         gap = {"meet": 26.0, "we_attack": 30.0, "column": 26.0,
