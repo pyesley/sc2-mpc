@@ -462,6 +462,12 @@ class MacroBot(BotAI):
                 engage = ev.is_engage() or (
                     float(os.environ.get("W_ALLOUT_RECALL", "0.5") or 0) > 0
                     and self.supply_used >= 190)
+                # W_RACE_TIMING=1 (off by default): when to attack
+                # depends on the enemy race (see _race_timing).
+                if os.environ.get("W_RACE_TIMING", "0") == "1":
+                    need, hold = self._race_timing(need)
+                    if hold and self.supply_used < 190:
+                        engage = False
                 # Look before leaping: scan the enemy main, then let the
                 # gate re-evaluate against what the scan showed.
                 if (engage and ev.ratio >= need
@@ -1330,6 +1336,42 @@ class MacroBot(BotAI):
         except Exception:
             pass
         return self.start_location
+
+    def _race_timing(self, need: float):
+        """W_RACE_TIMING=1: (ratio needed to launch, hold) by enemy race
+        and clock. Median army value of the Very Hard AI in 66 games
+        (Nov 28 2026) at 6 / 8 / 10 / 12 min: Zerg 1,400 / 2,700 /
+        3,800 / 3,800 (it builds workers first); Protoss 2,300 / 4,100
+        / 6,100 / 5,450; ours 1,100 / 2,800 / 4,200 / 5,400. So:
+          Protoss  no attack before W_RT_P_HOLD (720 s): its army peaks
+                   at ten minutes and ours passes it at twelve;
+          Zerg     between W_RT_Z_FROM (360) and W_RT_Z_UNTIL (540) the
+                   bar drops to W_RT_Z_RATIO (1.5): press while its
+                   army is the smallest and its upgrades are not in;
+          Terran   unchanged."""
+        try:
+            race = self.observation_log.enemy_race_inferred()
+        except Exception:
+            race = None
+        r = str(race or "")[:1].upper()
+        t = float(self.time)
+        hold = False
+        if r == "P" and t < float(os.environ.get("W_RT_P_HOLD", "720")):
+            hold = True
+        elif (r == "Z" and float(os.environ.get("W_RT_Z_FROM", "360")) <= t
+                < float(os.environ.get("W_RT_Z_UNTIL", "540"))):
+            need = min(need, float(os.environ.get("W_RT_Z_RATIO", "1.5")))
+        key = (r, hold, need)
+        if key != getattr(self, "_rt_last", None):
+            self._rt_last = key
+            if self.game_log is not None and (hold or r == "Z"):
+                try:
+                    self.game_log._write({
+                        "kind": "race_timing", "t": round(t, 1), "race": r,
+                        "hold": hold, "need": round(need, 2)})
+                except Exception:
+                    pass
+        return need, hold
 
     def _closest_enemy_near_home(self, radius: float = 30.0):
         """Return the closest enemy unit (any kind: scout, combat, etc.)
