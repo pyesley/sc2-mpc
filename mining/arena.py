@@ -481,7 +481,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     if control.startswith("machine"):
         off = control.split("-")[1:]
         for part in ("stim", "focus", "stutter", "kite", "medivac",
-                     "rotate", "split", "form"):
+                     "rotate", "split", "form", "dive"):
             os.environ["W_MM_" + part.upper()] = "0" if part in off else "1"
     sched = [(f, r) for f in fights for r in range(reps)]
 
@@ -688,9 +688,16 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                                 u.attack(tc)
                         return
                 if os.environ.get("ARENA_DEBUG") and iteration % 6 == 0:
-                    print(f"[dbg] t={t:.1f} engaged={S.engaged} ours={len(mf)} "
-                          f"theirs={len(tf)} near={min((u.distance_to(tc) for u in mf), default=99):.1f} "
-                          f"phase={self.micro.last_phase()} quiet={quiet:.1f}")
+                    def _sp(us):
+                        us = [u for u in us if u.type_id == U.MARINE]
+                        if len(us) < 2:
+                            return 0.0
+                        cx = sum(u.position.x for u in us) / len(us)
+                        cy = sum(u.position.y for u in us) / len(us)
+                        return sum(((u.position.x - cx) ** 2 + (u.position.y - cy) ** 2) ** 0.5 for u in us) / len(us)
+                    print(f"[dbg] t={t:.1f} ours={comp_of(mine)} theirs={comp_of(theirs)} "
+                          f"marine spread={_sp(mine):.1f} front gap={min((u.distance_to(tc) for u in mf), default=99):.1f} "
+                          f"mm={getattr(self.mm, 'counts', {})}")
                 tank_rule(self)
                 acted = set()
                 if f.control in ("bot", "bot+stim"):

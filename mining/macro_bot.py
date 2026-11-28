@@ -1031,9 +1031,21 @@ class MacroBot(BotAI):
         if seen is None:
             seen = self._tank_seen_t = {}
         r_siege = float(os.environ.get("W_TANK_SIEGE_RANGE", "12.5"))
+        # W_TANK_VS_TANK=1 (off until tested in games): one sieged enemy
+        # tank inside our siege range is reason enough to siege. Arena,
+        # Nov 28 2026: with the two-target rule, seven of our tanks
+        # drove one at a time into four sieged tanks (range 13 against
+        # 7 unsieged) and all died without killing one.
+        duel = os.environ.get("W_TANK_VS_TANK", "0") == "1"
         for t in tanks:
             near = [e for e in targets if e.distance_to(t) <= r_siege]
             close = any(e.distance_to(t) <= 4.0 for e in ground)
+            if duel and not close and any(
+                    e.type_id == UnitTypeId.SIEGETANKSIEGED
+                    and e.distance_to(t) <= 13.0 for e in ground):
+                t(AbilityId.SIEGEMODE_SIEGEMODE)
+                seen[t.tag] = now
+                continue
             if len(near) >= int(float(os.environ.get(
                     "W_TANK_SIEGE_MIN", "2"))) and not close:
                 t(AbilityId.SIEGEMODE_SIEGEMODE)

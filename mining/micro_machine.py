@@ -21,12 +21,16 @@ program can do and a person cannot:
   rotate    A badly hurt unit under fire steps back to the Medivacs and
             returns when healed.
   split     Light units run from a Baneling that is about to reach them.
+  dive      Against a sieged tank (it cannot shoot closer than 2):
+            while reloading, a unit whose nearest enemy is that tank
+            runs in under its gun instead of standing in its kill zone;
+            nobody steps back to heal inside a sieged tank's reach.
   form      Arrive together: while nobody is under fire yet and the
             group is strung out, the front waits just outside the
             enemy's reach for the rest (at most W_MM_FORM_S, 6 s).
 
 Each part has a switch (W_MM_STIM, W_MM_FOCUS, W_MM_STUTTER, W_MM_KITE,
-W_MM_MEDIVAC, W_MM_ROTATE, W_MM_SPLIT, W_MM_FORM; "0" turns it off) so the arena
+W_MM_MEDIVAC, W_MM_ROTATE, W_MM_SPLIT, W_MM_FORM, W_MM_DIVE; "0" turns it off) so the arena
 (mining/arena.py, control "machine", or "machine-kite-rotate" to switch
 parts off) can show what each one adds. Nothing here decides whether to
 fight at all; that stays with the attack gate and the recall rules.
@@ -203,6 +207,12 @@ class MachineMicro:
         medics = [u for u in units if u.type_id == U.MEDIVAC
                   and u.distance_to(ucentre) < reach]
         medic_e = [m for m in medics if m.energy >= 5]
+        # sieged tanks: who is inside their reach (13), nearest one
+        sj = [j for j, e in enumerate(near)
+              if e.type_id == U.SIEGETANKSIEGED]
+        under_guns = (D[:, sj].min(axis=1) <= 13.5 if sj
+                      else np.zeros(F, bool))
+        dive = _on("W_MM_DIVE") and bool(sj)
 
         # ── arrive together ─────────────────────────────────────────
         # Nobody is in the enemy's reach yet and the group is strung
@@ -268,6 +278,9 @@ class MachineMicro:
             for i, u in enumerate(fighters):
                 if u.type_id not in _BIO:
                     continue
+                if dive and under_guns[i]:
+                    continue        # stepping back does not leave a
+                                    # sieged tank's reach
                 hit = u.health < self._last_hp.get(u.tag, u.health) - 0.5
                 hp = u.health / max(1.0, u.health_max)
                 until = self._back_until.get(u.tag, 0.0)
@@ -371,7 +384,12 @@ class MachineMicro:
             mine = R[i, j] if CAN[i, j] else 0.0
             theirs = e_ar[j] if u_fly[i] else e_gr[j]
             theirs = theirs + ru[i] + re_[j] if theirs > 0 else 0.0
-            if (kite and theirs > 0 and mine > theirs + 0.75
+            if (dive and not u_fly[i] and e.type_id == U.SIEGETANKSIEGED
+                    and d > ru[i] + re_[j] + 0.6):
+                u.move(e.position)              # in under its gun
+                acted.add(u.tag)
+                bump("dive")
+            elif (kite and theirs > 0 and mine > theirs + 0.75
                     and d < mine - 0.4
                     and self._speed(u) >= 0.95 * self._speed(e)):
                 u.move(u.position.towards(e.position, -2.0))
