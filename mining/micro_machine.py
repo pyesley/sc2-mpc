@@ -94,6 +94,32 @@ def _on(name: str) -> bool:
     return os.environ.get(name, "1") != "0"
 
 
+# W_MM_ASSUME_UP=1 (off by default; "range" = reach only, "speed" =
+# speed only): judge an enemy's reach and speed as if it had its
+# upgrades. The game tells us an enemy unit's reach
+# and speed without them, so a Marauder (reach 6) backs away from a
+# Hydralisk it believes has reach 5 when, with Grooved Spines, it has 6,
+# and Marines try to walk away from Zerglings that are faster than they
+# are. Seen in the arena, Nov 28 2026: 30 Marines, 10 Marauders, 6
+# Medivacs lost to 22 Roaches and 12 upgraded Hydralisks with the last
+# Marauders stepping back from Hydralisks they could not out-range.
+# Arena, 8 fights x 6 runs (tag `assumeup`): reach and speed together
+# +0.08 against a Hydralisk-heavy army but -0.31 against Zerglings and
+# Banelings (stepping back from Zerglings pays although they are
+# faster); reach only +0.08 against Hydralisks, -0.05 when they have no
+# upgrade, nothing elsewhere. Not worth a default: left off.
+_FOE_RANGE_UP = {U.HYDRALISK: 1.0, U.COLOSSUS: 2.0}
+_FOE_SPEED_UPS = {UpgradeId.ZERGLINGMOVEMENTSPEED, UpgradeId.CENTRIFICALHOOKS,
+                  UpgradeId.GLIALRECONSTITUTION,
+                  UpgradeId.EVOLVEMUSCULARAUGMENTS, UpgradeId.CHARGE}
+
+
+def _assume_up() -> Tuple[bool, bool]:
+    """(reach, speed) judged as if upgraded."""
+    v = os.environ.get("W_MM_ASSUME_UP", "0")
+    return v in ("1", "range"), v in ("1", "speed")
+
+
 def _f(name: str, default: float) -> float:
     try:
         return float(os.environ.get(name, default))
@@ -118,8 +144,10 @@ class MachineMicro:
         return BuffId.STIMPACK in b or BuffId.STIMPACKMARAUDER in b
 
     @staticmethod
-    def _speed(u) -> float:
+    def _speed(u, foe_upgraded: bool = False) -> float:
         try:
+            if foe_upgraded:
+                return float(u.calculate_speed(_FOE_SPEED_UPS))
             return float(u.real_speed)
         except Exception:
             return float(u.movement_speed)
@@ -205,6 +233,12 @@ class MachineMicro:
         CAN = np.where(e_fly[None, :], ca[:, None], cg[:, None])
         e_gr = np.array([e.ground_range for e in near])
         e_ar = np.array([e.air_range for e in near])
+        assume_rng, assume_up = _assume_up()
+        if assume_rng:
+            bonus = np.array([_FOE_RANGE_UP.get(e.type_id, 0.0)
+                              for e in near])
+            e_gr = e_gr + bonus * (e_gr > 0)
+            e_ar = e_ar + bonus * (e_ar > 0)
         gap = D.min(axis=1)                      # to the nearest enemy
         nn = (D - re_[None, :]).argmin(axis=1)   # nearest by its edge
         medics = [u for u in units if u.type_id == U.MEDIVAC
@@ -394,7 +428,8 @@ class MachineMicro:
                 bump("dive")
             elif (kite and theirs > 0 and mine > theirs + 0.75
                     and d < mine - 0.4
-                    and self._speed(u) >= 0.95 * self._speed(e)):
+                    and self._speed(u) >= 0.95 * self._speed(
+                        e, assume_up)):
                 u.move(u.position.towards(e.position, -2.0))
                 acted.add(u.tag)
                 bump("kite")

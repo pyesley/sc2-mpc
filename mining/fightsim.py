@@ -210,7 +210,7 @@ class Sim:
                  seed: int = 0, dt: float = DT, siege_s: float = 2.7,
                  phase: float = 1.0, amove_repick: int = 1,
                  units: Optional[List[dict]] = None,
-                 kite_eff: float = 0.4):
+                 kite_eff: float = 0.4, mirror: bool = True):
         """`units`, if given, replaces the arena layout with an explicit
         position: a list of dicts with name, side (0 ours / 1 theirs),
         x, y and optionally hp, cd, stim, energy - e.g. the live state
@@ -230,6 +230,20 @@ class Sim:
         # positions at first contact (`fit`), 0.3-0.5 is best (machine
         # fights: mean error 0.07, against 0.13 at 0 and 0.09 at 1).
         self.kite_eff = kite_eff
+        # `mirror`: the machine controller as it really behaves in the
+        # game (mining/micro_machine.py), which the first version of
+        # this simulator did not copy in three places:
+        #   - Marines within 3 of a Baneling run from it and do not shoot;
+        #   - a Baneling counts as a short-reach enemy, so units kite it;
+        #   - the kite rule compares speeds and reach as the bot sees
+        #     them, and it sees an enemy's WITHOUT its upgrades (so a
+        #     Marauder kites a Hydralisk whose reach, with Grooved
+        #     Spines, equals its own).
+        # Found on 45 Marines + 4 Medivacs against 60 Zerglings + 20
+        # Banelings, all upgraded (Nov 28 2026): the game gave +0.73,
+        # the simulator +0.34, with the Banelings arriving a second
+        # early and killing twice the Marines.
+        self.mirror = mirror
         g = torch.Generator().manual_seed(seed)
         gap = {"meet": 26.0, "we_attack": 30.0, "column": 26.0,
                "they_attack": 30.0, "waves": 38.0}[posture]
@@ -263,6 +277,20 @@ class Sim:
         b = lambda key: torch.tensor([bool(x[key]) for x in st_m], device=dev)
         self.side = torch.tensor([0] * n_us + [1] * (N - n_us), device=dev)
         self.hp_max, self.radius, self.speed = f("hp"), f("radius"), f("speed")
+        # speed as the opponent's bot sees it: no speed upgrades
+        self.speed_seen = torch.tensor(
+            [float(unit_stats("SIEGETANK" if nm == "SIEGETANKSIEGED" else nm,
+                              0)["speed"]) for nm in self.names], device=dev)
+        # ... and its reach without range upgrades (Grooved Spines)
+        def _rng(nm, up):
+            w = unit_stats(nm, up)["g"]
+            return float(w["range"]) if w else 0.0
+        self.range_up = torch.tensor(
+            [_rng(nm, up) - _rng(nm, 0) for (nm, _, _), up in zip(lay, ups)],
+            device=dev)
+        self.light_bio = torch.tensor(
+            [nm in ("MARINE", "REAPER", "GHOST") for nm in self.names],
+            device=dev)
         self.value, self.prio = f("value"), f("prio")
         self.flying, self.bio, self.bane = b("flying"), b("bio"), b("bane")
         self.medic, self.conc, self.massive = b("medic"), b("conc"), b("massive")
@@ -483,8 +511,19 @@ class Sim:
                                   self.stim_t)
         stimmed = self.stim_t > 0
         # ── fire ────────────────────────────────────────────────────
+        # ── Marines run from a Baneling about to reach them ─────────
+        split = None
+        if self.mirror and bool(self.bane.any()) and bool(self.p_kite.any()):
+            bfoe = self.enemy[None] & both & self.bane[None, None, :]
+            db, jb = torch.where(bfoe, D, torch.full_like(D, BIG)).min(dim=2)
+            split = (self.p_kite[None] & self.light_bio[None] & alive
+                     & (db < 3.0) & ~walking)
+            away = pos - pos.gather(1, jb[:, :, None].expand(B, N, 2))
+            away = away / away.norm(dim=-1, keepdim=True).clamp(min=1e-3)
         fire = (acting & has & ok_t & (self.cd <= 0) & ~self.bane[None]
                 & ~walking)
+        if split is not None:
+            fire = fire & ~split
         sel = torch.zeros(B, N, N, device=dev)
         sel.scatter_(2, t3, 1.0)
         shot = sel * dmg * fire[:, :, None]
@@ -552,6 +591,15 @@ class Sim:
         rev = reach_T.gather(2, n3).squeeze(2)
         rev_ok = (dmg.transpose(1, 2) > 0).gather(2, n3).squeeze(2)
         spd_n = spd.gather(1, near)
+        if self.mirror:
+            seen = (self.speed_seen[None] * torch.where(stimmed, 1.5, 1.0)
+                    * torch.where(self.slow_t > 0, 0.5, 1.0))
+            spd_n = seen.gather(1, near)
+            rev = rev - self.range_up[near] * (rev > 0)
+            nb = self.bane[near]                   # nearest is a Baneling
+            rev = torch.where(nb, 0.25 + self.radius[None]
+                              + self.radius[near], rev)
+            rev_ok = rev_ok | nb
         kite = (self.p_kite[None] & reloading & has & rev_ok
                 & (r_n > rev + 0.75) & (dmin < r_n - 0.4)
                 & (spd >= 0.95 * spd_n))
@@ -563,6 +611,8 @@ class Sim:
                 & sg.gather(1, near)
                 & (dmin > self.radius[None] + self.radius[near] + 0.6))
         move = torch.where(dive[:, :, None], unit * full, move)
+        if split is not None:
+            move = torch.where(split[:, :, None], away * full, move)
         if mv_plan is not None:
             stepp = torch.minimum(tether, spd * dt)[:, :, None]
             move = torch.where(follow[:, :, None], mv_plan * stepp, move)

@@ -430,6 +430,53 @@ def hypotheses() -> List[Hypothesis]:
         for nm, o, t_, p, upt in pt:
             fs.append(Fight(key=ctrl, ours=o, theirs=t_, posture=p,
                             control=ctrl, up_them=upt, them_key=nm))
+    au = []
+    hydra = {"ROACH": 10, "HYDRALISK": 24}
+    for ctrl in ("machine", "machine+up"):
+        for nm, o, t_, p, upt in pt:
+            au.append(Fight(key=ctrl, ours=o, theirs=t_, posture=p,
+                            control=ctrl, up_them=1, them_key=nm))
+        au.append(Fight(key=ctrl, ours={"MARINE": 20, "MARAUDER": 16,
+                                        "MEDIVAC": 5}, theirs=hydra,
+                        posture="meet", control=ctrl, up_them=1,
+                        them_key="Hydralisk-heavy"))
+        au.append(Fight(key=ctrl, ours={"MARINE": 30, "MARAUDER": 10,
+                                        "MEDIVAC": 6}, theirs=z10,
+                        posture="meet", control=ctrl, up_them=1,
+                        them_key="Zerg AI army"))
+        # the cost of the assumption when it is wrong
+        au.append(Fight(key=ctrl, ours={"MARINE": 30, "MARAUDER": 10,
+                                        "MEDIVAC": 6},
+                        theirs={"ROACH": 22, "HYDRALISK": 12},
+                        posture="meet", control=ctrl, up_them=0,
+                        them_key="even Roach/Hydra, not upgraded"))
+        au.append(Fight(key=ctrl, ours={"MARINE": 45, "MEDIVAC": 4},
+                        theirs={"ZERGLING": 60, "BANELING": 20},
+                        posture="meet", control=ctrl, up_them=0,
+                        them_key="Zergling/Baneling, not upgraded"))
+    H.append(Hypothesis(
+        name="assume_upgrades",
+        claim="The per-unit controller does better when it judges enemy "
+              "reach and speed as if upgraded.",
+        why="The game reports an enemy's reach and speed without its "
+            "upgrades; the controller then kites Hydralisks it cannot "
+            "out-range and Zerglings it cannot outrun, and loses shots.",
+        fights=au, better=("machine+up",), worse=("machine",),
+        where=("meet", "column")))
+    H.append(Hypothesis(
+        name="assume_range",
+        claim="Judging only the enemy's REACH as if upgraded keeps the "
+              "gain against Hydralisks without the loss against "
+              "Zerglings and Banelings.",
+        why="Assuming speed upgrades too cost 0.31 against Zerglings "
+            "and Banelings: stepping back from Zerglings pays even "
+            "though they are faster.",
+        fights=[Fight(key="machine+upr", ours=x.ours, theirs=x.theirs,
+                      posture=x.posture, up_us=x.up_us, up_them=x.up_them,
+                      control="machine+upr", them_key=x.them_key)
+                for x in au if x.control == "machine"],
+        better=("machine+upr",), worse=("machine",),
+        where=("meet", "column")))
     H.append(Hypothesis(
         name="plays_test",
         claim="A few plain manoeuvres at contact (gather, gather while "
@@ -523,6 +570,11 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     # dispatcher must stay on the old route so that "bot" keeps meaning
     # the fight control without it.
     os.environ["W_MICRO_MACHINE"] = "0"
+    # "machine+up" = the machine controller judging enemy reach and
+    # speed as if upgraded (W_MM_ASSUME_UP)
+    os.environ["W_MM_ASSUME_UP"] = ("1" if control.endswith("+up") else
+                                    "range" if control.endswith("+upr")
+                                    else "0")
     # "machine" = mining/micro_machine.py; "machine-kite-rotate" runs it
     # with those parts switched off
     # "plan" = the machine controller steered by the model-based
@@ -532,7 +584,7 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
     # "playbook" = the simulator chooses between fighting and a play
     if (control.startswith("machine") or control == "plan"
             or control.startswith("play")):
-        off = control.split("-")[1:]
+        off = control.replace("+upr", "").replace("+up", "").split("-")[1:]
         for part in ("stim", "focus", "stutter", "kite", "medivac",
                      "rotate", "split", "form", "dive"):
             os.environ["W_MM_" + part.upper()] = "0" if part in off else "1"
