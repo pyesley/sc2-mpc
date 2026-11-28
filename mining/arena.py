@@ -711,8 +711,19 @@ def _run_game(fights: List[Fight], reps: int, out_path: str,
                         pass
                 elif f.control.startswith("machine"):
                     try:
+                        _t0 = _time.perf_counter()
                         acted = self.mm.step(
                             self, army, self.enemy_units.filter(is_army), tc)
+                        if os.environ.get("ARENA_DEBUG"):
+                            self._mm_ms = getattr(self, "_mm_ms", [])
+                            self._mm_ms.append(
+                                (_time.perf_counter() - _t0) * 1000.0)
+                            if len(self._mm_ms) % 20 == 0:
+                                ms = sorted(self._mm_ms[-20:])
+                                print(f"[dbg] machine step ms median "
+                                      f"{ms[10]:.1f} max {ms[-1]:.1f} "
+                                      f"units {army.amount} vs "
+                                      f"{len(theirs)}")
                     except Exception as e:
                         if iteration % 50 == 0:
                             print(f"[arena] machine micro raised "

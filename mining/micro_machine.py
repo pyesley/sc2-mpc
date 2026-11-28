@@ -31,14 +31,30 @@ W_MM_MEDIVAC, W_MM_ROTATE, W_MM_SPLIT, W_MM_FORM; "0" turns it off) so the arena
 parts off) can show what each one adds. Nothing here decides whether to
 fight at all; that stays with the attack gate and the recall rules.
 
-The bot uses it when W_MICRO_MACHINE=1 (off by default until the arena
-and a full-game batch support it).
+What the arena showed (Nov 28 2026, 288 fights: Marine/Marauder/Medivac
+groups against three Zerg armies, each part switched off in turn; full
+controller +0.88 in a single clash): without Stim +0.59, without kiting
++0.65, without focus fire +0.78; switching off stutter, split, Medivac
+handling or rotation changed nothing measurable (+0.87 to +0.90). Those
+four stay switchable but have not earned their place yet.
+
+Data, rebuilt each step: arrays of our fighters and the enemies near
+them (position, radius, ranges, weapon timer, health, speed), the
+distance matrix between the two, a reach matrix (who can hit whom from
+where it stands), a damage table per pair of unit types, and a ledger
+of damage already promised to each enemy this step. Per-unit memory
+(last health, "stepping back until") is keyed by unit tag.
+
+The bot uses it when W_MICRO_MACHINE=1 (off by default until a
+full-game batch supports it).
 """
 
 from __future__ import annotations
 
 import os
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
+
+import numpy as np
 
 from sc2.ids.ability_id import AbilityId
 from sc2.ids.buff_id import BuffId
@@ -85,6 +101,8 @@ class MachineMicro:
         self.counts: Dict[str, int] = {}
         self._form_since: Optional[float] = None
         self._form_done_t: float = -1e9
+        self._dmg_cache: Dict[Tuple, float] = {}
+        self._dmg_cache_t: float = -1e9
 
     # ── helpers ──────────────────────────────────────────────────────
     @staticmethod
@@ -93,30 +111,26 @@ class MachineMicro:
         return BuffId.STIMPACK in b or BuffId.STIMPACKMARAUDER in b
 
     @staticmethod
-    def _reach(u, e) -> float:
-        r = u.air_range if e.is_flying else u.ground_range
-        return r + u.radius + e.radius
-
-    @staticmethod
-    def _can_hit(u, e) -> bool:
-        return u.can_attack_air if e.is_flying else u.can_attack_ground
-
-    @staticmethod
     def _speed(u) -> float:
         try:
             return float(u.real_speed)
         except Exception:
             return float(u.movement_speed)
 
-    @staticmethod
-    def _dmg(u, e) -> float:
-        try:
-            d = u.calculate_damage_vs_target(e)[0]
-            if d > 0:
-                return float(d)
-        except Exception:
-            pass
-        return 6.0
+    def _dmg(self, u, e) -> float:
+        """Damage of one shot of u on e (bonus, upgrades and armour
+        included), cached per pair of unit types for a few seconds."""
+        k = (u.type_id, e.type_id)
+        d = self._dmg_cache.get(k)
+        if d is None:
+            try:
+                d = float(u.calculate_damage_vs_target(e)[0])
+            except Exception:
+                d = 0.0
+            if d <= 0:
+                d = 6.0
+            self._dmg_cache[k] = d
+        return d
 
     # ── one step ─────────────────────────────────────────────────────
     def step(self, bot, army, enemies, target: Optional[Point2] = None,
@@ -133,58 +147,84 @@ class MachineMicro:
             return set()
         units = [u for u in army if u.tag not in skip_tags
                  and u.type_id not in _NO_CONTROL]
-        if not units:
-            return set()
-        now = float(bot.time)
-        step_frames = float(getattr(bot.client, "game_step", 4))
-        # Only the units within reach of an enemy are taken; the rest
-        # (reinforcements, units at home) stay with the caller.
-        reach = _f("W_MM_REACH", 15.0)
-        fighters = [u for u in units if u.type_id != U.MEDIVAC
-                    and (u.can_attack_ground or u.can_attack_air)
-                    and min(e.distance_to(u) for e in foes) <= reach]
+        cand = [u for u in units if u.type_id != U.MEDIVAC
+                and (u.can_attack_ground or u.can_attack_air)]
         acted: Set[int] = set()
+        if not cand:
+            return acted
+        now = float(bot.time)
+        if now - self._dmg_cache_t > 5.0:       # upgrades may have landed
+            self._dmg_cache, self._dmg_cache_t = {}, now
+        step_frames = float(getattr(bot.client, "game_step", 4))
 
         def bump(k):
             self.counts[k] = self.counts.get(k, 0) + 1
 
-        if not fighters:
+        # ── arrays ──────────────────────────────────────────────────
+        P = np.array([(u.position.x, u.position.y) for u in cand], float)
+        Q = np.array([(e.position.x, e.position.y) for e in foes], float)
+        D = np.hypot(P[:, None, 0] - Q[None, :, 0],
+                     P[:, None, 1] - Q[None, :, 1])
+        # Only the units within reach of an enemy are taken; the rest
+        # (reinforcements, units at home) stay with the caller.
+        reach = _f("W_MM_REACH", 15.0)
+        keep = np.nonzero(D.min(axis=1) <= reach)[0]
+        if keep.size == 0:
             return acted
-        fx = sum(u.position.x for u in fighters) / len(fighters)
-        fy = sum(u.position.y for u in fighters) / len(fighters)
-        ucentre = Point2((fx, fy))
-        near_foes = [e for e in foes if e.distance_to(ucentre) < reach + 8.0]
-        if not near_foes:
+        fighters = [cand[i] for i in keep]
+        P, D = P[keep], D[keep]
+        uc = P.mean(axis=0)
+        ucentre = Point2((float(uc[0]), float(uc[1])))
+        fk = np.nonzero(np.hypot(Q[:, 0] - uc[0], Q[:, 1] - uc[1])
+                        < reach + 8.0)[0]
+        if fk.size == 0:
             return acted
+        near = [foes[j] for j in fk]
+        Q, D = Q[fk], D[:, fk]
+        ec = Q.mean(axis=0)
+        ecentre = Point2((float(ec[0]), float(ec[1])))
+        F, E = len(fighters), len(near)
+        ru = np.array([u.radius for u in fighters])
+        re_ = np.array([e.radius for e in near])
+        e_fly = np.array([e.is_flying for e in near])
+        u_fly = np.array([u.is_flying for u in fighters])
+        rg = np.array([u.ground_range for u in fighters])
+        ra = np.array([u.air_range for u in fighters])
+        cg = np.array([u.can_attack_ground for u in fighters])
+        ca = np.array([u.can_attack_air for u in fighters])
+        # R[f, e]: distance from which f hits e; CAN[f, e]: can f hit e
+        R = (np.where(e_fly[None, :], ra[:, None], rg[:, None])
+             + ru[:, None] + re_[None, :])
+        CAN = np.where(e_fly[None, :], ca[:, None], cg[:, None])
+        e_gr = np.array([e.ground_range for e in near])
+        e_ar = np.array([e.air_range for e in near])
+        gap = D.min(axis=1)                      # to the nearest enemy
+        nn = (D - re_[None, :]).argmin(axis=1)   # nearest by its edge
         medics = [u for u in units if u.type_id == U.MEDIVAC
                   and u.distance_to(ucentre) < reach]
-        ex = sum(e.position.x for e in near_foes) / len(near_foes)
-        ey = sum(e.position.y for e in near_foes) / len(near_foes)
-        ecentre = Point2((ex, ey))
+        medic_e = [m for m in medics if m.energy >= 5]
+
         # ── arrive together ─────────────────────────────────────────
         # Nobody is in the enemy's reach yet and the group is strung
         # out: the front holds just outside that reach until four fifths
         # of the group is within 7 of its centre, or 6 s have passed.
-        if _on("W_MM_FORM") and len(fighters) >= 6:
-            e_reach = max((e.ground_range + e.radius for e in near_foes
-                           if e.ground_range > 0), default=0.0) + 0.5
-            gaps = {u.tag: min(e.distance_to(u) for e in near_foes)
-                    for u in fighters}
-            d_front = min(gaps.values())
-            together = sum(1 for u in fighters
-                           if u.distance_to(ucentre) < 7.0) / len(fighters)
+        if _on("W_MM_FORM") and F >= 6:
+            has_g = e_gr > 0
+            e_reach = (float((e_gr + re_)[has_g].max()) if has_g.any()
+                       else 0.0) + 0.5
+            together = float((np.hypot(P[:, 0] - uc[0], P[:, 1] - uc[1])
+                              < 7.0).mean())
             waited = (now - self._form_since) if self._form_since else 0.0
-            if (d_front > e_reach + 0.5 and together < 0.8
+            if (float(gap.min()) > e_reach + 0.5 and together < 0.8
                     and waited < _f("W_MM_FORM_S", 6.0)
                     and now - self._form_done_t > 10.0):
                 if self._form_since is None:
                     self._form_since = now
                 hold_at = e_reach + 2.5
-                for u in fighters:
-                    if gaps[u.tag] < hold_at:
-                        e = min(near_foes, key=lambda x: x.distance_to(u))
-                        u.move(u.position.towards(e.position, -1.5))
-                    elif gaps[u.tag] > hold_at + 2.0:
+                for i, u in enumerate(fighters):
+                    if gap[i] < hold_at:
+                        u.move(u.position.towards(near[nn[i]].position, -1.5))
+                    elif gap[i] > hold_at + 2.0:
                         u.move(u.position.towards(ecentre, 2.0))
                     acted.add(u.tag)
                 for m in medics:
@@ -195,10 +235,9 @@ class MachineMicro:
             if self._form_since is not None:
                 self._form_since = None
                 self._form_done_t = now
-        # is this a real fight (worth Stim)?
-        real_fight = len(near_foes) >= int(_f("W_MM_STIM_MIN_ENEMIES", 3))
+
+        real_fight = E >= int(_f("W_MM_STIM_MIN_ENEMIES", 3))
         has_stim = UpgradeId.STIMPACK in bot.state.upgrades
-        medic_e = [m for m in medics if m.energy >= 5]
 
         # ── Medivacs: behind the infantry, each on its own patient ──
         if medics and _on("W_MM_MEDIVAC"):
@@ -223,14 +262,13 @@ class MachineMicro:
                 acted.add(m.tag)
 
         # ── the wounded step back (only with a Medivac to go to) ────
-        rotating: Set[int] = set()
+        busy = np.zeros(F, bool)                 # rotating or fleeing
         if medic_e and _on("W_MM_ROTATE"):
             frac = _f("W_MM_ROTATE_HP", 0.35)
-            for u in fighters:
+            for i, u in enumerate(fighters):
                 if u.type_id not in _BIO:
                     continue
-                last = self._last_hp.get(u.tag, u.health)
-                hit = u.health < last - 0.5
+                hit = u.health < self._last_hp.get(u.tag, u.health) - 0.5
                 hp = u.health / max(1.0, u.health_max)
                 until = self._back_until.get(u.tag, 0.0)
                 if hp < frac and hit and now >= until:
@@ -238,33 +276,32 @@ class MachineMicro:
                         "W_MM_ROTATE_S", 2.0)
                 if now < until and hp < 0.6:
                     m = min(medic_e, key=lambda mm: mm.distance_to(u))
-                    spot = m.position.towards(ecentre, -1.5)
-                    u.move(spot)
-                    rotating.add(u.tag)
+                    u.move(m.position.towards(ecentre, -1.5))
+                    busy[i] = True
                     acted.add(u.tag)
                     bump("rotate")
         for u in fighters:
             self._last_hp[u.tag] = u.health
 
         # ── split from Banelings ────────────────────────────────────
-        fleeing: Set[int] = set()
         if _on("W_MM_SPLIT"):
-            banes = [e for e in foes if e.type_id == U.BANELING]
-            if banes:
+            bj = [j for j, e in enumerate(near) if e.type_id == U.BANELING]
+            if bj:
+                Db = D[:, bj]
                 r_flee = _f("W_MM_BANE_R", 3.0)
-                for u in fighters:
-                    if u.tag in rotating or u.type_id not in _LIGHT_BIO:
+                for i, u in enumerate(fighters):
+                    if busy[i] or u.type_id not in _LIGHT_BIO:
                         continue
-                    b = min(banes, key=lambda e: e.distance_to(u))
-                    if b.distance_to(u) < r_flee:
-                        u.move(u.position.towards(b.position, -3.0))
-                        fleeing.add(u.tag)
+                    k = int(Db[i].argmin())
+                    if Db[i, k] < r_flee:
+                        u.move(u.position.towards(near[bj[k]].position, -3.0))
+                        busy[i] = True
                         acted.add(u.tag)
                         bump("split")
 
         # ── Stim ────────────────────────────────────────────────────
         if has_stim and real_fight and _on("W_MM_STIM"):
-            for u in fighters:
+            for i, u in enumerate(fighters):
                 if u.type_id not in _BIO or self._stimmed(u):
                     continue
                 cost = 10 if u.type_id == U.MARINE else 20
@@ -273,71 +310,68 @@ class MachineMicro:
                     floor = max(floor, 0.5 * u.health_max)
                 if u.health <= floor:
                     continue
-                e = min(near_foes, key=lambda x: x.distance_to(u))
-                if e.distance_to(u) <= self._reach(u, e) + 2.0:
+                if D[i, nn[i]] <= R[i, nn[i]] + 2.0:
                     u(AbilityId.EFFECT_STIM_MARINE if u.type_id == U.MARINE
                       else AbilityId.EFFECT_STIM_MARAUDER)
                     bump("stim")
 
         # ── targets for ready weapons, no overkill ──────────────────
-        planned: Dict[int, float] = {}
-        hp_left = {e.tag: e.health + e.shield for e in near_foes}
-        ready, waiting = [], []
-        for u in fighters:
-            if u.tag in rotating or u.tag in fleeing:
-                continue
-            (ready if u.weapon_cooldown <= step_frames else waiting).append(u)
+        hp_left = np.array([e.health + e.shield for e in near], float)
+        hp_max = np.array([max(1.0, e.health_max + e.shield_max)
+                           for e in near], float)
+        prio = np.array([_PRIORITY.get(e.type_id.name.upper(), 1.0)
+                         for e in near], float)
+        planned = np.zeros(E)
+        cd = np.array([u.weapon_cooldown for u in fighters], float)
+        IN = CAN & (D <= R + 0.3)               # in reach right now
+        n_opt = IN.sum(axis=1)
         focus = _on("W_MM_FOCUS")
-        options = {}
-        for u in ready:
-            opts = [e for e in near_foes if self._can_hit(u, e)
-                    and u.distance_to(e) <= self._reach(u, e) + 0.3]
-            options[u.tag] = opts
+        ready = [i for i in range(F) if not busy[i] and cd[i] <= step_frames]
+        waiting = [i for i in range(F) if not busy[i] and cd[i] > step_frames]
         # units with the fewest choices pick first
-        for u in sorted(ready, key=lambda x: len(options[x.tag])):
-            opts = options[u.tag]
-            if not opts:
-                self._advance(u, near_foes, target or ecentre, acted, bump)
+        for i in sorted(ready, key=lambda k: n_opt[k]):
+            u = fighters[i]
+            opts = np.nonzero(IN[i])[0]
+            if opts.size == 0:
+                self._advance(u, i, near, D, CAN, target or ecentre,
+                              acted, bump)
                 continue
             if not focus:
-                e = min(opts, key=lambda x: x.distance_to(u))
-                u.attack(e)
+                j = int(opts[D[i, opts].argmin()])
+                u.attack(near[j])
                 acted.add(u.tag)
                 continue
-            best, best_s = None, -1e9
-            for e in opts:
-                d = self._dmg(u, e)
-                left = hp_left[e.tag] - planned.get(e.tag, 0.0)
+            best, best_s, best_d = -1, -1e9, 0.0
+            for j in opts:
+                d = self._dmg(u, near[j])
+                left = hp_left[j] - planned[j]
                 if left <= 0:
-                    s = -5.0 + 0.01 * d            # already dead on paper
+                    sc = -5.0 + 0.01 * d            # already dead on paper
                 else:
                     # share of its remaining life this shot removes, more
                     # for a kill, times how much we want it gone
-                    s = min(1.0, d / left) + (0.5 if d >= left else 0.0)
-                    s += 0.15 * (1.0 - min(1.0, left / max(
-                        1.0, e.health_max + e.shield_max)))
-                    s *= _PRIORITY.get(e.type_id.name.upper(), 1.0)
-                    s *= 0.6 + 0.4 * d / 20.0      # good weapon for it
-                if s > best_s:
-                    best, best_s = e, s
-            planned[best.tag] = planned.get(best.tag, 0.0) + self._dmg(u, best)
-            u.attack(best)
+                    sc = min(1.0, d / left) + (0.5 if d >= left else 0.0)
+                    sc += 0.15 * (1.0 - min(1.0, left / hp_max[j]))
+                    sc *= prio[j]
+                    sc *= 0.6 + 0.4 * d / 20.0      # good weapon for it
+                if sc > best_s:
+                    best, best_s, best_d = int(j), sc, d
+            planned[best] += best_d
+            u.attack(near[best])
             acted.add(u.tag)
             bump("focus")
 
         # ── between shots: step forward, or kite ────────────────────
         stutter, kite = _on("W_MM_STUTTER"), _on("W_MM_KITE")
-        for u in waiting:
-            e = min(near_foes, key=lambda x: x.distance_to(u) - x.radius,
-                    default=None)
-            if e is None:
-                self._advance(u, near_foes, target or ecentre, acted, bump)
-                continue
-            d = u.distance_to(e)
-            mine = self._reach(u, e) if self._can_hit(u, e) else 0.0
-            theirs = (e.air_range if u.is_flying else e.ground_range)
-            theirs = theirs + u.radius + e.radius if theirs > 0 else 0.0
-            if (kite and mine > theirs + 0.75 and theirs > 0
+        for i in waiting:
+            u = fighters[i]
+            j = int(nn[i])
+            e = near[j]
+            d = D[i, j]
+            mine = R[i, j] if CAN[i, j] else 0.0
+            theirs = e_ar[j] if u_fly[i] else e_gr[j]
+            theirs = theirs + ru[i] + re_[j] if theirs > 0 else 0.0
+            if (kite and theirs > 0 and mine > theirs + 0.75
                     and d < mine - 0.4
                     and self._speed(u) >= 0.95 * self._speed(e)):
                 u.move(u.position.towards(e.position, -2.0))
@@ -345,15 +379,13 @@ class MachineMicro:
                 bump("kite")
             elif stutter and (mine <= 0 or d > mine - 0.2):
                 # out of reach of the nearest: close in while reloading
-                tgt = min((x for x in near_foes if self._can_hit(u, x)),
-                          key=lambda x: x.distance_to(u), default=None)
-                if tgt is not None and u.distance_to(tgt) > self._reach(
-                        u, tgt) - 0.2:
-                    u.move(u.position.towards(tgt.position, 1.5))
-                    acted.add(u.tag)
-                    bump("step")
-                else:
-                    acted.add(u.tag)       # in reach: let it reload in place
+                hit = np.nonzero(CAN[i])[0]
+                if hit.size:
+                    k = int(hit[D[i, hit].argmin()])
+                    if D[i, k] > R[i, k] - 0.2:
+                        u.move(u.position.towards(near[k].position, 1.5))
+                        bump("step")
+                acted.add(u.tag)
             else:
                 acted.add(u.tag)
         # forget the dead now and then
@@ -365,13 +397,14 @@ class MachineMicro:
                                 if k in alive}
         return acted
 
-    def _advance(self, u, foes, target, acted, bump) -> None:
+    @staticmethod
+    def _advance(u, i, near, D, CAN, target, acted, bump) -> None:
         """Nothing in reach: attack-move at the nearest enemy it can
         hit (or the given target)."""
-        cand = [e for e in foes if self._can_hit(u, e)]
-        if cand:
-            e = min(cand, key=lambda x: x.distance_to(u))
-            u.attack(e.position)
+        hit = np.nonzero(CAN[i])[0]
+        if hit.size:
+            k = int(hit[D[i, hit].argmin()])
+            u.attack(near[k].position)
         else:
             u.attack(target)
         acted.add(u.tag)
