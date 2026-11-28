@@ -80,6 +80,7 @@ class Detection:
         self._scan_t = -1e9
         self._scan_xy: Optional[Point2] = None
         self._turret_try_t = -1e9
+        self._turret_base_t = {}            # town hall tag -> last order
         self.scans = 0
         self.turrets = 0
 
@@ -156,6 +157,9 @@ class Detection:
                 continue
             if turrets.closer_than(9, th).amount >= per:
                 continue
+            # the order is not a structure until the SCV gets there
+            if now - self._turret_base_t.get(th.tag, -1e9) < 45.0:
+                continue
             # between the town hall and its minerals, on the mineral side
             anchor = th.position.towards(mf.center, 4.5)
             try:
@@ -171,6 +175,7 @@ class Detection:
             if w is None:
                 return
             w.build(U.MISSILETURRET, spot)
+            self._turret_base_t[th.tag] = now
             self.turrets += 1
             print(f"[DETECT] t={now:.0f}s Missile Turret at "
                   f"({spot.x:.0f},{spot.y:.0f})")
