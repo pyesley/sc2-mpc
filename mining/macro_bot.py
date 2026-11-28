@@ -516,6 +516,7 @@ class MacroBot(BotAI):
                           f"{type(e).__name__}: {e}")
         elif not self.attack_launched:
             self._attack_tags_live = False
+            self._reinf_since = None
         if self.attack_launched and my_army.exists:
             raw_tgt = self._current_attack_target()
             # Two-stage attack target rewriting:
@@ -2193,8 +2194,8 @@ class MacroBot(BotAI):
         The units present when the attack starts belong to it. Anything
         made later is a reinforcement: it gathers at the main base,
         defends if the base is attacked, and is released with the
-        others once N are waiting (or we are nearly maxed). One that is
-        already far from home counts as with the army."""
+        others once N are waiting (or the first has waited 90 s). One
+        that is already far from home counts as with the army."""
         n_group = int(float(os.environ.get("W_REINFORCE_GROUP", "0") or 0))
         if n_group <= 0:
             return set()
@@ -2204,6 +2205,7 @@ class MacroBot(BotAI):
             return set()
         new = my_army.tags_not_in(self._attack_tags)
         if not new.exists:
+            self._reinf_since = None
             return set()
         anchors = [th.position for th in self.townhalls] or [
             self.start_location]
@@ -2212,8 +2214,20 @@ class MacroBot(BotAI):
             lambda u: min(u.distance_to(a) for a in anchors) < home_r)
         self._attack_tags |= set(new.tags) - set(waiting.tags)
         if not waiting.exists:
+            self._reinf_since = None
             return set()
-        if waiting.amount >= n_group or self.supply_used >= 195:
+        # Released when N have gathered, or when the first of them has
+        # waited W_REINFORCE_WAIT_S (90 s): near the supply cap new
+        # units only replace losses, a few a minute. (First version
+        # released at once at 195 supply; in its first wave the median
+        # group was one unit, 44 "groups" a game.)
+        now = float(self.time)
+        if getattr(self, "_reinf_since", None) is None:
+            self._reinf_since = now
+        if (waiting.amount >= n_group
+                or now - self._reinf_since >= float(
+                    os.environ.get("W_REINFORCE_WAIT_S", "90"))):
+            self._reinf_since = None
             self._attack_tags |= set(waiting.tags)
             gl = getattr(self, "game_log", None)
             if gl is not None:
@@ -2221,7 +2235,6 @@ class MacroBot(BotAI):
                            "group": int(waiting.amount),
                            "army": int(my_army.amount)})
             return set()
-        now = float(self.time)
         due = now - getattr(self, "_reinf_cmd_t", -1e9) >= 1.0
         if due:
             self._reinf_cmd_t = now
