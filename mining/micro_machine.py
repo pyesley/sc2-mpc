@@ -182,7 +182,7 @@ class MachineMicro:
         # revealed cannot be targeted; an attack order on it is refused
         # and the unit stands. Leave such enemies out until a scan or a
         # turret reveals them (mining/detection.py).
-        if os.environ.get("W_DETECT", "0") == "1":
+        if os.environ.get("W_DETECT", "1") == "1":
             foes = [e for e in foes if e.can_be_attacked]
         if not foes:
             return set()

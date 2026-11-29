@@ -223,6 +223,19 @@ class MacroBot(BotAI):
         # Layer 2: ObservationLog (structured enemy observations)
         self.observation_log.update(self)
 
+        # Running estimate of the enemy's army (mining/enemy_live.py):
+        # always fed and logged; used by the attack gate only with
+        # W_ENEMY_MODEL=1.
+        try:
+            if getattr(self, "_enemy_live", None) is None:
+                from .enemy_live import LiveEnemy
+                self._enemy_live = LiveEnemy()
+            self._enemy_live.step(self)
+        except Exception as e:
+            if not getattr(self, "_enemy_live_err", False):
+                self._enemy_live_err = True
+                print(f"[ENEMY_MODEL] step raised {type(e).__name__}: {e}")
+
         # Layer 3: Opponent classification (read-only — does not drive
         # decisions yet; we accumulate snapshots for game-end telemetry).
         self._classify_periodic()
@@ -455,6 +468,28 @@ class MacroBot(BotAI):
                 # strength unless we are close to maxed out.
                 need = (float(os.environ.get("W_ATTACK_RATIO", "2.0"))
                         if discipline and self.supply_used < 180 else 0.0)
+                # W_ENEMY_MODEL=1 (off by default): judge against the
+                # enemy army the model estimates (prior from past games,
+                # corrected by sightings and kills). That estimate is
+                # about right instead of half, so the bar is
+                # W_EM_ATTACK_RATIO (1.2), not 2.0.
+                em = getattr(self, "_enemy_live", None)
+                em_used = False
+                if em is not None and em.use():
+                    try:
+                        flat = em.enemy_flat(float(self.time))
+                        if flat:
+                            ev = micro_eval.evaluate(
+                                micro_eval._names_from_units(my_army), flat)
+                            em_used = True
+                            if need > 0:
+                                need = float(os.environ.get(
+                                    "W_EM_ATTACK_RATIO", "1.2"))
+                    except Exception as e:
+                        if not getattr(self, "_enemy_gate_err", False):
+                            self._enemy_gate_err = True
+                            print(f"[ENEMY_MODEL] gate raised "
+                                  f"{type(e).__name__}: {e}")
                 # W_ALLOUT_RECALL > 0 (strategy all_out recalls a beaten
                 # army instead of feeding it): the regrouped army must
                 # not wait at home for ever on an enemy estimate that
@@ -499,7 +534,8 @@ class MacroBot(BotAI):
                             "army": int(my_army.amount),
                             "ratio": round(float(ev.ratio), 2),
                             "us": round(float(ev.strength_us)),
-                            "them": round(float(ev.strength_them))})
+                            "them": round(float(ev.strength_them)),
+                            "enemy_model": em_used})
                     print(f"[MACRO] ATTACK ({ev.verdict}) at t={self.time:.0f}s "
                           f"army={my_army.amount} ratio={ev.ratio:.2f} "
                           f"win_p={ev.win_prob:.2f} "

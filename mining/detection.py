@@ -10,7 +10,7 @@ came with them destroyed 56 units and 81 workers for 23; at 12:26 one
 Banshee alone took out 2 units, 10 workers and a building against 4
 Siege Tanks and 2 Marauders.
 
-W_DETECT=1 (off by default until a batch of games supports it):
+W_DETECT=1 (the default since 2026-11-28; W_DETECT=0 switches it off):
 
   scan     a hidden enemy (cloaked or burrowed, not revealed) within
            W_DETECT_R (10) of at least W_DETECT_MIN_ARMY (3) of our
@@ -54,7 +54,7 @@ _OMEN = {U.BANSHEE, U.DARKTEMPLAR, U.DARKSHRINE, U.LURKERMP,
 
 
 def enabled() -> bool:
-    return os.environ.get("W_DETECT", "0") == "1"
+    return os.environ.get("W_DETECT", "1") == "1"
 
 
 def _f(name: str, default: str) -> float:

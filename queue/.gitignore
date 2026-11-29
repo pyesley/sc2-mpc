@@ -1,0 +1,6 @@
+qrun.log
+qrun.stop
+queue.txt
+queue.txt.tmp
+queue.lock
+checks/
